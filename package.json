@@ -34,7 +34,6 @@
   "dependencies": {
     "@aegispay/shared": "workspace:*",
     "@aegispay/agent": "workspace:*",
-    "@anthropic-ai/sdk": "1.6.0",
     "@carts1024/velo-sdk": "1.0.0",
     "@noirx402/agent-sdk": "0.3.0",
     "@stellar/freighter-api": "6.0.1",

@@ -1,14 +1,14 @@
 # AegisPay — eight-slide pitch source
 
-**Updated 18 November 2026.** Presenter: Salvador Vincent Javier, solo builder. Current Testnet pitch: verified Nov14 Gemini purchase/report, separate claim verified Nov15Manila and hosted preserved history, distinct from Nov7 integration proof and the unresolved Nov9 incident; broader production/live qualification remains deferred. The supplied Nov 8 organizer email names AegisPay Top 15; finals date and venue remain TBA. Handbook working format: five-minute pitch + three-minute Q&A; rubric 30/25/20/15/10 (agentic fit / technical execution / innovation / real-world potential / pitch).
+**Updated December 10, 2026.** Presenter: Salvador Vincent Javier, solo builder. Current Testnet pitch: verified Nov14 Gemini purchase/report, separate claim verified Nov15Manila and hosted preserved history, distinct from Nov7 integration proof and the unresolved Nov9 incident; broader production/live qualification remains deferred. The Finals form schedules the StreamYard event for December 12, 7–10 p.m. Philippine time. Handbook working format: five-minute pitch + three-minute Q&A; rubric 30/25/20/15/10 (agentic fit / technical execution / innovation / real-world potential / pitch).
 
-Fixed destinations: [website](https://aegispay-live.vercel.app/), [submitted PDF](https://github.com/slvdrvncntjvr/AegisPay/blob/main/docs/submission/AegisPay-pitch-draft.pdf), [source](https://github.com/slvdrvncntjvr/AegisPay), [recovered video folder](https://drive.google.com/drive/folders/1hqwzOaG_qU9axjcLIjBUb1YeMWdOFq72?usp=sharing). The folder does not establish a newly uploaded or playable MP4.
+Fixed destinations: [website](https://aegispay-live.vercel.app/), [submitted PDF](https://github.com/slvdrvncntjvr/AegisPay/blob/main/docs/submission/AegisPay-pitch-draft.pdf), [source](https://github.com/slvdrvncntjvr/AegisPay), [recovered video folder](https://drive.google.com/drive/folders/1hqwzOaG_qU9axjcLIjBUb1YeMWdOFq72?usp=sharing). The [direct video](https://drive.google.com/file/d/1Z4gZgayrfRG39nrDYUSMEiVxbUK7GoSc/view) was accessible signed out on December 10 and matches the 112-second historical integration replay.
 
-The HTML is the visual source with identical timed notes. Notes, controls and Q&A are excluded from print. This local refresh awaits coordinator review/publication at the existing path; it creates no new payment or recording.
+The HTML is the visual source with identical timed notes. Notes, controls and Q&A are excluded from print. The local Finals deck includes the schedule and verified direct recording link.
 
 ## Slide 1 — Useful data. Bounded authority.
 
-**0:00–0:25 · 25 seconds.** UPDATED · 18 NOV 2026.
+**0:00–0:25 · 25 seconds.** FINALS · 12 DEC 2026.
 
 Imagine a release assistant that needs one specialist report for a dependency triage note. The model chooses information; its owner controls spending authority. AegisPay implements that boundary on Stellar Testnet. Gemini completed a verified QuickSignal purchase and report read on November fourteen. Its separate merchant claim was verified November fifteen Manila time. The hosted application preserves that exact history; our public integration proof remains available separately.
 
@@ -82,7 +82,7 @@ Owner: Salvador Vincent Javier. The HTML Q&A panel contains the full current ans
 - Noir policy/expiry/finite escrow and app task budget/resource binding are separate. Unknown stays unentitled; observe original identity. No universal exactly-once claim.
 - The Nov9 incident remains unresolved; later independent success does not resolve it or authorize another handoff. Broader production/recovery/lifecycle qualification remains deferred.
 - No customers, partners, revenue, validated economics, market-size, mainnet, audit, zero-knowledge or x402 conformance claim. Gas is the actual Velo role; organizer-specific acceptance not independently confirmed.
-- Top 15 per supplied Nov 8 email; finals date/venue TBA. Video destination is a folder; new MP4 upload/playback unverified.
+- Finals on StreamYard, December 12, 7–10 p.m. PH. The organizer sends the pitch order and guest link. The linked public file demonstrates the November 7 integration.
 
 **Notes duration: 300 seconds.** [Rendering](deck-rendering.md) · [TASK-016 evidence](../evidence/finals-pitch-refresh/task-016.md).
 

@@ -44,6 +44,7 @@ describe('TC-024 request and response boundaries with real PostgreSQL', () => {
     expect(text).not.toContain(f.run.taskText); expect(text).not.toContain('toolCheckpoint');
     expect(sessionCookie('x', 'https://aegispay-live.vercel.app')).toContain('HttpOnly; SameSite=Strict; Max-Age=28800; Secure');
     expect(() => sessionCookie('x', 'http://external.test')).toThrow();
+    expect(() => sessionCookie('x', 'ftp://localhost')).toThrow();
   });
   it('owner state exposes only explicit safe agent columns', async () => {
     const f = await fixture(db.first);

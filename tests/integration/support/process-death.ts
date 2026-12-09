@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { GasSubmitResult } from '@carts1024/velo-sdk';
 import type { Store } from '../../../src/server/db/connection.ts';
 import { paymentSnapshot, type PaymentAdapter } from '../../../apps/server/src/worker/payment.ts';
+import { integrationDatabaseUrl } from './database-url.ts';
 
 export const syntheticKey = Buffer.alloc(32, 17); // Public test data, never a worker key.
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -109,9 +110,8 @@ export function durableSyntheticAdapter(store: Store, input: ChildInput): Paymen
 // Deliberate allowlist: never spread process.env, inherit execArgv/NODE_OPTIONS,
 // read a worker env file, or place a DB connection string in process arguments.
 export function childEnvironment(schemaName: string): NodeJS.ProcessEnv {
-  const target = new URL(process.env.TEST_DATABASE_URL ?? 'invalid:');
-  if (target.pathname !== '/aegispay_integration' || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) || !/^test_[a-f0-9]{32}$/.test(schemaName)) throw new Error('LOCAL_TEST_DATABASE_REQUIRED');
-  const env: NodeJS.ProcessEnv = { TEST_DATABASE_URL: target.toString(), TEST_SCHEMA: schemaName };
+  if (!/^test_[a-f0-9]{32}$/.test(schemaName)) throw new Error('LOCAL_TEST_DATABASE_REQUIRED');
+  const env: NodeJS.ProcessEnv = { TEST_DATABASE_URL: integrationDatabaseUrl(process.env.TEST_DATABASE_URL), TEST_SCHEMA: schemaName };
   for (const name of ['SystemRoot', 'WINDIR', 'TEMP', 'TMP']) if (process.env[name]) env[name] = process.env[name];
   // libuv supplies these Windows defaults from the parent if absent. Explicit
   // empty entries prevent that implicit inheritance; the child removes them.

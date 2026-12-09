@@ -7,10 +7,12 @@ import { parseEnv } from 'node:util';
 import { Pool } from 'pg';
 
 const filename = resolve('.env.integration.local');
-export function loadIntegrationEnvironment() {
+export function loadIntegrationEnvironment(keys?: readonly string[]) {
   if (existsSync(filename)) {
     const local = parseEnv(readFileSync(filename, 'utf8'));
-    for (const [key, value] of Object.entries(local)) if (process.env[key] === undefined) process.env[key] = value;
+    for (const [key, value] of Object.entries(local)) {
+      if (process.env[key] === undefined && (!keys || keys.includes(key))) process.env[key] = value;
+    }
   }
 }
 function docker(args: string[], capture = false): string {

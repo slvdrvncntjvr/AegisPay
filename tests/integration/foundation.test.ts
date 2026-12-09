@@ -3,6 +3,7 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { createTestDatabase } from './support/database.js';
+import { integrationDatabaseUrl } from './support/database-url.js';
 import { fixture, acceptInput, observedProof } from './support/fixtures.js';
 import { acceptQuote, createQuote, createRun, refuseBeforeHandoff } from '../../src/server/domain/purchases.js';
 import { attachVerifiedEvidence } from '../../src/server/domain/evidence.js';
@@ -16,6 +17,15 @@ beforeAll(async () => { testDb = await createTestDatabase(); });
 afterAll(async () => { if (testDb) await testDb.cleanup(); });
 
 describe('actual PostgreSQL financial foundation', () => {
+  it('TC-026: requires the dedicated loopback test target before making a database connection', () => {
+    const local = 'postgresql://127.0.0.1:55432/aegispay_integration';
+    expect(integrationDatabaseUrl(local)).toBe(local);
+    expect(integrationDatabaseUrl(local + '?application_name=tests')).toBe(local + '?application_name=tests');
+    for (const value of ['invalid', 'https://localhost/aegispay_integration', 'postgresql://localhost/other',
+      local + '?host=localhost', local + '?options=ignored']) {
+      expect(() => integrationDatabaseUrl(value)).toThrow('LOCAL_TEST_DATABASE_REQUIRED');
+    }
+  });
   it('TC-007: 50 concurrent retries reserve exactly once across independent pools', async () => {
     const f = await fixture(testDb.first);
     const input = acceptInput(f);

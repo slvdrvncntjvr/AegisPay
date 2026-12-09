@@ -30,6 +30,9 @@ describe('TC-020 PostgreSQL private sessions and isolation', () => {
     expect((await ownedRun(db.first, principal, one.run.id)).id).toBe(one.run.id);
     await expect(ownedRun(db.first, principal, two.run.id)).rejects.toThrow('NOT_FOUND');
     await expect(authenticate(db.first, new Request('http://localhost', { headers: { cookie: `aegispay_session=${issued.token}` } }))).rejects.toThrow('AUTH_INVALID');
+    await expect(authenticate(db.first, new Request('http://localhost', { headers: {
+      authorization: 'Unsupported', cookie: `aegispay_session=${issued.token}`,
+    } }))).rejects.toThrow('AUTH_INVALID');
     const owner = await issueSession(db.first, { role: 'owner', ownerId: two.owner.id });
     await expect(ownedRun(db.first, owner.session, one.run.id)).rejects.toThrow('NOT_FOUND');
   });

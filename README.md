@@ -1,12 +1,12 @@
 # AegisPay
 
-Bounded agent payments: immutable API quotes, Noir spending policy, Velo sponsorship and independently verified Stellar Testnet evidence before protected report access.
+AegisPay lets an AI agent buy a paid API response within a human-set limit. The API releases the response after it independently verifies payment on Stellar Testnet.
 
-**The hosted Testnet application is available:** [open the login page](https://aegispay-finals-app.onrender.com/login), using the existing owner/merchant tokens. See the [operator handoff](docs/demo-handoff.md) and [delivery evidence](docs/evidence/demo-delivery-2026-11-15/report.md). Its completed purchase, report and merchant payout history are preserved. Local services are retired; no extra rehearsal is required for this handoff. Broader production qualification remains deferred. The [18 November presentation refresh](docs/evidence/product-presentation-2026-11-18/publication.md) is verified at the existing application, proof and PDF links.
+Gemini chose the QuickSignal release-triage report and paid 0.03 Testnet XLM. The owner console shows its quote, authorization and receipt. The merchant console shows the separate payout. Operators can sign in with their existing role tokens. [Hosted application](https://aegispay-finals-app.onrender.com/login) · [Application receipt](docs/evidence/first-app-purchase-2026-11-14/report.md) · [Merchant claim](docs/evidence/merchant-claim-2026-11-14/report.md) · [Operator guide](docs/demo-handoff.md)
 
-- **Public saved proof:** [aegispay-live.vercel.app](https://aegispay-live.vercel.app), replaying one historical SDK authorization and separate claim.
-- **Authenticated preview:** [aegispay-auth-preview.onrender.com/app](https://aegispay-auth-preview.onrender.com/app). Private owner/merchant access; Nov 11 qualification excluded model and financial execution. Nov 14 anonymous health/login/console checks pass and protected APIs return401; its broader authenticated qualification remains open.
-- **Video:** [112-second recorded evidence replay](docs/submission/aegispay-demo.mp4). A completed live model-purchase recording remains outstanding.
+- **Finals video** — watch the 1:53 narrated walkthrough of the recorded model purchase and separate payout. [Watch or download the MP4](docs/submission/AegisPay-finals-backup.mp4)
+- **Public proof viewer** — inspect the November 7 SDK authorization and claim without signing in. [Open the proof viewer](https://aegispay-live.vercel.app)
+- **Earlier recordings and hosting** — the 1:52 integration replay and original authenticated preview document the earlier milestone. The preview database expires December 10. [Original replay](docs/submission/aegispay-demo.mp4) · [Historical preview](https://aegispay-auth-preview.onrender.com/app)
 - **Deck:** [public eight-slide PDF](https://github.com/slvdrvncntjvr/AegisPay/blob/main/docs/submission/AegisPay-pitch-draft.pdf).
 - **Team:** Salvador Vincent Javier; Discord/registration confirmation remains external.
 
@@ -96,6 +96,6 @@ The new release runner has diagnostic preflight/wallet reads, a durable zero-bud
 
 ## Delivery status
 
-[QA](docs/qa-test-plan.md) owns release requirements. The [historical checkpoint](docs/submission/final-checkpoint.md) remains dated history; [operator handoff](docs/demo-handoff.md) owns the delivered profile. The active Finals PostgreSQL database expires **December 14, 2026**; the older preview database expires **December 10, 2026** (recorded exact expiry2026-12-10T11:55:40.452333Z). Supplied evidence records Nov 8 Top15 selection; finals logistics remain TBA. The original Nov 7 deadline has passed; no extension, late acceptance or organizer-specific Gas interpretation is asserted.
+The Finals project form is due **December 10 at 11:59 p.m. PH**. The live StreamYard event is **December 12, 7–10 p.m. PH**. Render reports the historical preview database expires December 10 at 7:55 p.m. PH and the active Finals database expires December 14 at 10:00 p.m. PH. The updated video, logo and deck are in the submission packet. [Finals materials](docs/submission/README.md) · [Release qualification](docs/qa-test-plan.md)
 
 Built with Noir, Velo, Stellar, Next.js/React, TypeScript, PostgreSQL/Drizzle, Gemini, Freighter and FMD. Reports are fictional fixtures. Demand and sustainable economics remain unvalidated.

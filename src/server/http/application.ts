@@ -87,7 +87,7 @@ export function createApplication(context: ApplicationContext) {
         requireRole(actor, ['owner', 'worker']);
         if (!['quick-signal', 'deep-trace'].includes(path[2]!) || url.searchParams.get('dependency') !== 'demo-parser') deny('NOT_FOUND');
         const run = await ownedRun(store, actor, uuidSchema.parse(url.searchParams.get('runId')));
-        const [resource] = await store.db.select().from(s.resource).where(and(eq(s.resource.routeSlug, path[2]!), eq(s.resource.enabled, true)));
+        const [resource] = await store.db.select().from(s.resource).where(eq(s.resource.routeSlug, path[2]!));
         if (!resource) deny('NOT_FOUND');
         const token = request.headers.get('aegis-receipt');
         if (token !== null) {
@@ -96,9 +96,10 @@ export function createApplication(context: ApplicationContext) {
           const [grant] = await store.db.select().from(s.entitlement).where(and(eq(s.entitlement.receiptTokenHash, digest(token)), eq(s.entitlement.ownerId, actor.ownerId!)));
           if (!grant) deny('RECEIPT_INVALID');
           const [q] = await store.db.select().from(s.quote).where(eq(s.quote.id, grant.quoteId));
-          if (q?.runId !== run.id) deny('RESOURCE_MISMATCH');
+          if (q?.runId !== run.id || q.resourceId !== resource.id) deny('RESOURCE_MISMATCH');
           return json(await readReceipt(store, actor, grant.id, env.RECEIPT_SIGNING_KEY, token, resource.resourceKey));
         }
+        if (!resource.enabled) deny('NOT_FOUND');
         await throttle(store, `quote:${actor.ownerId}`, 30, 60);
         const quote = await createQuote(store, { ownerId: run.ownerId, agentId: run.agentId, runId: run.id, resourceId: resource.id });
         return json({ protocol: 'aegispay-402/1', quoteId: quote.id, resourceKey: quote.resourceKey, network: 'stellar:testnet', assetContractId: quote.assetContractId,

@@ -108,7 +108,7 @@ export function RunPanel({ runs, offers, fresh, ready, refresh }: { runs: Run[];
   }
 
   const accepted = [...events].reverse().find(e => e.kind === 'payment_accepted');
-  return <section id="run" className="pc-section"><SectionTitle number="02" title="Give the agent a task." detail="Trusted offers. Finite authority. A recorded decision trail." />
+  return <section id="run" className="pc-section" tabIndex={-1} aria-label="Run"><SectionTitle number="02" title="Give the agent a task." detail="Trusted offers. Finite authority. A recorded decision trail." />
     <div className="pc-run-grid"><div className="pc-composer">
       <form onSubmit={event => { event.preventDefault(); void submit(); }}>
         <label htmlFor="pc-task">Task for the dependency</label><textarea id="pc-task" maxLength={2000} rows={4} value={task} disabled={busy || uncertain || confirmed} onChange={e => { setTask(e.target.value); key.current = null; }} placeholder="Assess the fictional dependency using the available fictional reports. Buy only what the task needs." required />

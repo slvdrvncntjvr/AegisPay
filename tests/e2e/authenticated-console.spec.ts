@@ -492,3 +492,44 @@ test('console fits mobile and projector with long identities and supports visibl
   expect(await page.locator('.pc-button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   t.assertHandled();
 });
+
+for (const journey of [
+  { role: 'owner', first: 'Audit', firstId: 'audit', next: 'Run' },
+  { role: 'merchant', first: 'Offers', firstId: 'offers', next: 'Claim history' },
+] as const) {
+  test(`${journey.role} can open a saved section on mobile and navigate it with the keyboard`, async ({ page }) => {
+    let releaseState!: () => void;
+    const stateGate = new Promise<void>(resolve => { releaseState = resolve; });
+    const state = journey.role === 'owner' ? { ...owner(), runs: [] } : merchant();
+    const t = await transport(page, async (route, path) => {
+      if (path !== '/api/v1/state') return false;
+      await stateGate;
+      await response(route, state);
+      return true;
+    });
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(base + '/app#' + journey.firstId, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Checking private session…' })).toBeVisible();
+    releaseState();
+
+    const nav = page.getByRole('navigation', { name: 'Console sections' });
+    const initial = nav.getByRole('link', { name: journey.first, exact: true });
+    const destination = nav.getByRole('link', { name: journey.next, exact: true });
+    const firstRegion = page.getByRole('region', { name: journey.first, exact: true });
+    await expect(page.locator('.pc-role')).toHaveText(new RegExp(journey.role));
+    await expect(page.locator('.pc-role')).toBeVisible();
+    await expect(initial).toHaveAttribute('aria-current', 'location');
+    await expect(firstRegion).toBeFocused();
+    await expect(firstRegion.getByRole('heading', { level: 2 })).toBeInViewport();
+    await destination.press('Enter');
+    await expect(destination).toHaveAttribute('aria-current', 'location');
+    await expect(page.getByRole('region', { name: journey.next, exact: true })).toBeFocused();
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    await page.goBack();
+    await expect(initial).toHaveAttribute('aria-current', 'location');
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    expect(t.seen.every(request => request.method === 'GET')).toBe(true);
+    t.assertHandled();
+  });
+}

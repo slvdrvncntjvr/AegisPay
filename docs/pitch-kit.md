@@ -2,7 +2,7 @@
 
 # AegisPay pitch and presentation runbook
 
-**Status:** current presentation sources for the delivered Testnet application. Supplied handbook rubric/format are recorded in [context](../context.md); deadline passed, no extension supplied. Nov7 integration proof is separate from the verified Nov14 Gemini purchase/report, Nov15Manila merchant claim and hosted handoff; broader production qualification remains deferred. Method: FMD pitch playbook (local preparation reference).
+**Finals, December 12, 2026.** Pitch on StreamYard, 7–10 p.m. Philippine time. Use this five-minute runbook and prepare for three minutes of questions, subject to the organizer's individual slot. Open the dated agent purchase and merchant payout, and keep the recording available during service startup. [Submission packet](submission/README.md) · [Application purchase](evidence/first-app-purchase-2026-11-14/report.md) · [Merchant payout](evidence/merchant-claim-2026-11-14/report.md)
 
 ## 1. Business narrative
 

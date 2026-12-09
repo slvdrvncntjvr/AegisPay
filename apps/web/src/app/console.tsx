@@ -8,11 +8,12 @@ type Path = 'authorization' | 'refusal' | 'recovery';
 const paths = [ ['authorization', 'Authorization'], ['refusal', 'Over-cap refusal'], ['recovery', 'Recovery rule'] ] as const;
 const steps = [
   { name: 'Intent', icon: 'intent', title: 'A request is not permission.', description: 'The 7 November integration used a configured 0.03 Testnet XLM request. This historical record is separate from the later model purchase and report delivery.' },
-  { name: 'Noir', icon: 'shield', title: 'Authority has a boundary.', description: 'The historical policy allowed up to 0.10 Testnet XLM per payment, with finite escrow and an expiry. Noir signed the constrained authorization; that policy has now expired.' },
+  { name: 'Noir', icon: 'shield', title: 'Authority has a boundary.', description: 'The agent signed the invocation. Noir enforced the 0.10 Testnet XLM per-payment cap against finite escrow. That policy has since expired.' },
   { name: 'Velo', icon: 'send', title: 'One authorization, carried through.', description: 'Velo sponsored and submitted the same signed Noir invocation. Its outer fee-bump transaction and the inner authorization have distinct hashes.' },
   { name: 'Evidence', icon: 'receipt', title: 'A result needs independent evidence.', description: 'Successful Velo execution was matched against the Noir envelope, invocation and event. The event alone cannot establish the asset and agent.' },
 ] as const;
 const money = (value: string) => (Number(value) / 10_000_000).toFixed(2);
+const sourceEvidence = proof.githubRepo + '/blob/main/' + proof.evidencePath;
 
 export function ProofConsole() {
   const [path, setPath] = useState<Path>('authorization');
@@ -31,15 +32,22 @@ export function ProofConsole() {
       const boundary = steps.findIndex(item => item.name.toLowerCase() === params.get('boundary'));
       setPath(next);
       setStep(boundary >= 0 ? boundary : next === 'refusal' ? 1 : 3);
-      if (window.location.hash === '#receipt') {
-        const receipt = document.getElementById('receipt');
-        if (receipt instanceof HTMLDetailsElement) receipt.open = true;
-      }
     }
     restore();
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, []);
+  useEffect(() => {
+    if (path !== 'authorization') return;
+    function openLinkedReceipt() {
+      if (window.location.hash !== '#receipt') return;
+      const receipt = document.getElementById('receipt');
+      if (receipt instanceof HTMLDetailsElement) receipt.open = true;
+    }
+    openLinkedReceipt();
+    window.addEventListener('hashchange', openLinkedReceipt);
+    return () => window.removeEventListener('hashchange', openLinkedReceipt);
+  }, [path]);
   function saveSelection(next: Path, boundary: number) {
     const url = new URL(window.location.href);
     url.searchParams.set('proof', next);
@@ -61,7 +69,17 @@ export function ProofConsole() {
     event.preventDefault(); select((paths[next] ?? paths[0])[0]); tabs.current[next]?.focus();
   }
   return <section id="proof" className="proof" aria-labelledby="proof-title">
-    <div className="proof-heading"><h2 id="proof-title">Follow the proof.</h2><div className="proof-context"><span className="record-label"><span className="record-dot" />Recorded Testnet · 7 Nov 2026</span><a className="presentation-link" href="#proof" onClick={event => { event.preventDefault(); document.getElementById('proof')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }}>Focus the evidence<Icon name="arrow" /></a></div></div>
+    <div className="proof-heading">
+      <h2 id="proof-title">Follow the proof.</h2>
+      <div className="proof-context">
+        <span className="record-label"><span className="record-dot" />Recorded Testnet · 7 Nov 2026</span>
+        <a className="presentation-link" href="#proof" onClick={event => {
+          event.preventDefault();
+          document.getElementById(`tab-${path}`)?.focus({ preventScroll: true });
+          document.getElementById('proof')?.scrollIntoView();
+        }}>Focus the evidence<Icon name="arrow" /></a>
+      </div>
+    </div>
     <div className={`instrument ${denied ? 'is-refused' : ''} ${recovery ? 'is-recovery' : ''}`}>
       <div className="instrument-toolbar"><div className="path-tabs" role="tablist" aria-label="Evidence paths">{paths.map(([id, label], index) => <button key={id} ref={el => { tabs.current[index] = el; }} id={`tab-${id}`} aria-controls="evidence-panel" type="button" role="tab" aria-selected={path === id} tabIndex={path === id ? 0 : -1} onKeyDown={event => tabKeys(event, index)} onClick={() => select(id)}>{label}</button>)}</div><span className="inspection-label">Read-only inspection<Icon name="shield" /></span></div>
       <div id="evidence-panel" role="tabpanel" aria-labelledby={`tab-${path}`} className="instrument-body" tabIndex={0}>
@@ -85,10 +103,25 @@ export function ProofConsole() {
           <div className="policy-expiry"><Icon name="pause" /><span>Historical policy expired <time dateTime={proof.policy.expiresAt}>7 Nov, 15:32 UTC</time></span></div>
         </aside>
       </div>
-      <div className="instrument-bottom"><p>{recovery ? 'Recovery behavior is a required application gate.' : 'Recorded integration · 7 November. Separate from the 14 November model purchase.'}</p><a href={proof.githubRepo + '/blob/main/' + proof.evidencePath} target="_blank" rel="noreferrer">Redacted evidence<Icon name="external" /></a></div>
+      <div className="instrument-bottom">
+        <p>{recovery ? 'Recovery behavior is a required application gate.' : <>Recorded integration · 7 November. Separate from the <a href="#use-case">14 November model purchase</a>.</>}</p>
+        {path === 'authorization' && <a href={sourceEvidence} target="_blank" rel="noreferrer">Redacted evidence<Icon name="external" /></a>}
+      </div>
     </div>
-    {recovery ? <div className="recovery-rule"><div><h3>One operation survives the timeout.</h3><p>Keep the reservation identity, budget reservation and submission boundary. Independent evidence must resolve the result before access changes.</p></div><button className="button secondary" type="button" aria-expanded={recoveryOpen} aria-controls="recovery-detail" onClick={() => setRecoveryOpen(!recoveryOpen)}>{recoveryOpen ? 'Hide recovery rule' : 'Read recovery rule'}<Icon name="arrow" /></button>{recoveryOpen ? <p id="recovery-detail">There is no live status observation in this public viewer. The application observes the persisted operation by identity. It must not create another signature, submit again, or unlock a report while that operation remains unknown.</p> : null}</div> : <div className="receipt-strip"><div><span>{denied ? 'Simulation outcome' : 'Authorization → separate claim'}</span><strong>{denied ? proof.refusal.errorName : proof.run.claimState}</strong></div><p>{denied ? '0 signatures. 0 submissions. The 0.12 XLM refusal is simulation evidence only.' : '0.03 XLM entered merchant-pending escrow. A later, separate claim reduced that pending balance to zero.'}</p><a href="#receipt" onClick={() => { const receipt = document.getElementById('receipt'); if (receipt instanceof HTMLDetailsElement) { receipt.open = true; receipt.querySelector('summary')?.focus({ preventScroll: true }); } }}>Inspect full receipt<Icon name="arrow" /></a></div>}
-    <ReceiptDetails />
+    {recovery && <div className="recovery-rule" id="receipt"><div><h3>One operation survives the timeout.</h3><p>Keep the reservation identity, budget reservation and submission boundary. Independent evidence must resolve the result before access changes.</p></div><button className="button secondary" type="button" aria-expanded={recoveryOpen} aria-controls="recovery-detail" onClick={() => setRecoveryOpen(!recoveryOpen)}>{recoveryOpen ? 'Hide recovery rule' : 'Read recovery rule'}<Icon name="arrow" /></button>{recoveryOpen ? <p id="recovery-detail">There is no live status observation in this public viewer. The application observes the persisted operation by identity. It must not create another signature, submit again, or unlock a report while that operation remains unknown.</p> : null}</div>}
+    {denied && <div className="receipt-strip" id="receipt">
+      <div><span>Simulation outcome</span><strong>{proof.refusal.errorName}</strong></div>
+      <p>0 signatures. 0 submissions. The 0.12 XLM refusal is simulation evidence only.</p>
+      <a href={sourceEvidence} target="_blank" rel="noreferrer">Inspect simulation evidence<Icon name="external" /></a>
+    </div>}
+    {path === 'authorization' && <>
+      <div className="receipt-strip">
+        <div><span>Authorization → separate claim</span><strong>{proof.run.claimState}</strong></div>
+        <p>0.03 XLM entered merchant-pending escrow. A later, separate claim reduced that pending balance to zero.</p>
+        <a href="#receipt" onClick={() => { const receipt = document.getElementById('receipt'); if (receipt instanceof HTMLDetailsElement) { receipt.open = true; receipt.querySelector('summary')?.focus({ preventScroll: true }); } }}>Inspect full receipt<Icon name="arrow" /></a>
+      </div>
+      <ReceiptDetails />
+    </>}
   </section>;
 }
 

@@ -2,6 +2,7 @@
 import { createStore } from '../../../src/server/db/connection.ts';
 import { processPayment } from '../../../apps/server/src/worker/payment.ts';
 import { durableSyntheticAdapter, event, hash, stages, syntheticKey, type ChildInput, type ChildMessage } from './process-death.ts';
+import { integrationDatabaseUrl } from './database-url.ts';
 
 const allowed = new Set(['SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'TEST_DATABASE_URL', 'TEST_SCHEMA', 'NODE_CHANNEL_FD', 'NODE_CHANNEL_SERIALIZATION_MODE']);
 function send(message: Omit<ChildMessage, 'pid'>) { process.send?.({ ...message, pid: process.pid }); }
@@ -10,13 +11,12 @@ process.once('message', (input: ChildInput) => {
     for (const name of ['HOMEDRIVE', 'HOMEPATH', 'LOGONSERVER', 'PATH', 'SYSTEMDRIVE', 'USERDOMAIN', 'USERNAME', 'USERPROFILE']) {
       if (process.env[name] === '') delete process.env[name];
     }
-    const url = new URL(process.env.TEST_DATABASE_URL ?? 'invalid:');
+    const url = integrationDatabaseUrl(process.env.TEST_DATABASE_URL);
     const schema = process.env.TEST_SCHEMA ?? '';
-    if (Object.keys(process.env).some(key => !allowed.has(key)) || url.pathname !== '/aegispay_integration' ||
-      !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || !/^test_[a-f0-9]{32}$/.test(schema) ||
+    if (Object.keys(process.env).some(key => !allowed.has(key)) || !/^test_[a-f0-9]{32}$/.test(schema) ||
       ![input.attemptId, input.invocation, input.actor].every(v => /^[a-f0-9-]{36}$/.test(v)) ||
       input.stopAt !== null && !stages.includes(input.stopAt)) throw new Error('CHILD_CONFIGURATION_REJECTED');
-    const store = createStore(url.toString(), schema, 1);
+    const store = createStore(url, schema, 1);
     try {
       const owned = await store.pool.query(`SELECT pg_backend_pid() AS pid FROM synthetic_process_invocation
         WHERE id=$1 AND obj_description((SELECT oid FROM pg_namespace WHERE nspname=$2)) LIKE 'aegispay-test-owned:%'`, [input.invocation, schema]);

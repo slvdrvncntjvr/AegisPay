@@ -44,7 +44,8 @@ export async function login(store: Store, role: 'owner' | 'merchant', token: str
 export async function authenticate(store: Store, request: Request): Promise<Principal> {
   const bearer = request.headers.get('authorization');
   const cookie = request.headers.get('cookie')?.split(';').map(v => v.trim()).find(v => v.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-  const token = bearer?.startsWith('Bearer ') ? bearer.slice(7) : cookie;
+  if (bearer !== null && !bearer.startsWith('Bearer ')) deny('AUTH_INVALID');
+  const token = bearer === null ? cookie : bearer.slice(7);
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) deny('AUTH_INVALID');
   const [session] = await store.db.select().from(s.session).where(and(eq(s.session.tokenHash, digest(token)), isNull(s.session.revokedAt), gt(s.session.expiresAt, sql`clock_timestamp()`)));
   if (!session || (bearer !== null && session.role !== 'worker') || (bearer === null && session.role === 'worker')) deny('AUTH_INVALID');
@@ -61,6 +62,6 @@ export async function ownedRun(store: Store, actor: Principal, id: string) {
 export function sessionCookie(token: string, origin: string, clear = false) {
   const url = new URL(origin);
   const secure = url.protocol === 'https:';
-  if (!secure && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) deny('DEPENDENCY_UNAVAILABLE');
+  if (!secure && (url.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) deny('DEPENDENCY_UNAVAILABLE');
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${clear ? 0 : 28800}${secure ? '; Secure' : ''}`;
 }

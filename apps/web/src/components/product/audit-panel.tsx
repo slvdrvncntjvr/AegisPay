@@ -5,7 +5,7 @@ import { Identifier, SectionTitle, Status } from './primitives';
 import { ResourceIdentity, resourceName } from './resource-presentation';
 
 export function AuditPanel({ attempts }: { attempts: Attempt[] }) {
-  return <section id="audit" className="pc-section"><SectionTitle number="03" title="Follow the evidence." detail="Submission, authorization and merchant claim are separate facts." />
+  return <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit"><SectionTitle number="03" title="Follow the evidence." detail="Submission, authorization and merchant claim are separate facts." />
     <p className="pc-section-note">Observe only the saved identity. Unknown and manual review retain held budget and grant no report access.</p>
     {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : <p className="pc-empty">No payment attempts returned. There are no seeded purchases or receipts.</p>}
   </section>;

@@ -76,6 +76,14 @@ describe('TC-008/020/024/028/030/031 actual PostgreSQL HTTP paid resource', () =
     // A receipt cannot authorize another provider even at an identical price.
     await db.first.db.insert(s.resource).values({ id: randomUUID(), merchantId: f.merchant.id, routeSlug: 'deep-trace', resourceKey: 'deep-trace:demo-parser:v1', fixtureVersion: 'v1', description: 'Public demo metadata', priceStroops: '300000', assetContractId: f.agent.assetContractId, isDemo: true });
     expect((await send(`/api/demo/deep-trace?dependency=demo-parser&runId=${f.run.id}`, owner.token, 'GET', undefined, { 'aegis-receipt': metadata.aegisReceipt })).status).toBe(403);
+    const retireOffer = await send(`/api/v1/merchant/resources/${f.resource.id}`, merchant.token, 'PATCH', { priceStroops: '900000', enabled: false });
+    expect(retireOffer.status).toBe(200);
+    expect((await send(path)).status).toBe(404);
+    const paidRead = await send(path, owner.token, 'GET', undefined, { 'aegis-receipt': metadata.aegisReceipt });
+    expect(paidRead.status).toBe(200);
+    expect(await paidRead.json()).toMatchObject({ receiptId: paid.receiptId, resourceKey: 'quick-signal:demo-parser:v1' });
+    expect(await (await send(`/api/v1/receipts/${paid.receiptId}`)).json()).toMatchObject(metadata);
+    expect(t.counts.submit).toBe(1);
     const [job] = await db.first.db.select().from(s.job).where(eq(s.job.entityId, a.attemptId));
     expect(job!.status).toBe('done');
     const [run] = await db.first.db.select().from(s.agentRun).where(eq(s.agentRun.id, f.run.id));

@@ -1,6 +1,6 @@
 // Local presenter/notes check only: no app, credentials, network or financial tools.
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -51,6 +51,9 @@ try {
     browser: browser.version(), slides: 8, notesWords: notes.join(' ').split(/\s+/).length, scheduledSeconds: 300,
     controls: ['N', 'Escape', 'Q&A open/close', 'arrows', 'notes button', 'print exclusion'],
     pageErrors: errors, externalRequests, financialActions: 0 };
-  await writeFile('docs/evidence/product-presentation-2026-11-18/presenter-validation.json', JSON.stringify(result, null, 2) + '\n');
+  if (process.env.DECK_CHECK_DIR) {
+    await mkdir(process.env.DECK_CHECK_DIR, { recursive: true });
+    await writeFile(resolve(process.env.DECK_CHECK_DIR, 'presenter-validation.json'), JSON.stringify(result, null, 2) + '\n');
+  }
   console.log(JSON.stringify(result));
 } finally { await browser.close(); }
