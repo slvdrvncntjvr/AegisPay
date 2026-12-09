@@ -319,6 +319,32 @@ describe('Gemini REST boundary', () => {
 });
 
 describe('account model discovery', () => {
+  it('generates with the configured model when an unrelated model omits its methods', async () => {
+    const transport = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(http({ models: [{ name: 'models/other' }, ...listBody.models] }))
+      .mockResolvedValueOnce(http(result([callPart()])));
+    const client = createGeminiClient({ apiKey: KEY, model: MODEL, fetch: transport });
+    expect((await client.generateStep(task(), GEMINI_TOOLS)).calls.map(call => call.name)).toEqual(['discover_offers']);
+    expect(transport.mock.calls.map(([, init]) => init?.method)).toEqual(['GET', 'POST']);
+    expect(String(transport.mock.calls[1]![0])).toMatch(`${MODEL}:generateContent`);
+  });
+  it('requires the configured model itself to advertise generateContent', async () => {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(http({ models: [
+      { name: MODEL }, { name: 'models/other', supportedGenerationMethods: ['generateContent'] },
+    ] }));
+    const client = createGeminiClient({ apiKey: KEY, model: MODEL, fetch: transport });
+    await expectCode(client.generateStep(task(), GEMINI_TOOLS), 'MODEL_UNAVAILABLE');
+    expect(transport.mock.calls.map(([, init]) => init?.method)).toEqual(['GET']);
+  });
+  it.each([
+    { label: 'null', methods: null }, { label: 'scalar', methods: 'generateContent' },
+    { label: 'non-string member', methods: [42] }, { label: 'too many methods', methods: Array(33).fill('generateContent') },
+  ])('rejects a present invalid methods field ($label)', async ({ methods }) => {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(http({ models: [
+      { name: 'models/other', supportedGenerationMethods: methods }, ...listBody.models,
+    ] }));
+    await expectCode(listAvailableGeminiModels({ apiKey: KEY, fetch: transport }), 'MODEL_INVALID_RESPONSE');
+  });
   it('paginates with header auth, filters generateContent models, and safely encodes opaque tokens', async () => {
     const transport = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(http({ models: [{ name: 'models/embedding', supportedGenerationMethods: ['embedContent'] }], nextPageToken: 'next/+?&=' }))

@@ -281,7 +281,10 @@ async function requestJson(transport: typeof fetch, apiKey: string, url: string,
 }
 
 const modelPageSchema = z.object({
-  models: z.array(z.object({ name: modelName, supportedGenerationMethods: z.array(z.string().max(128)).max(32) })).max(100).optional(),
+  models: z.array(z.object({
+    name: modelName,
+    supportedGenerationMethods: z.array(z.string().max(128)).max(32).default([]),
+  })).max(100).optional(),
   nextPageToken: z.string().max(4096).optional(),
 });
 /** Names observed for this key that advertise generateContent. This does not prove quota/free access. */
