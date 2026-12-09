@@ -1,83 +1,64 @@
 <a id="aegispay-pitch-and-demo-runbook"></a>
 
-# AegisPay pitch and presentation runbook
+# Presenting AegisPay
 
-**Finals, December 12, 2026.** Pitch on StreamYard, 7–10 p.m. Philippine time. Use this five-minute runbook and prepare for three minutes of questions, subject to the organizer's individual slot. Open the dated agent purchase and merchant payout, and keep the recording available during service startup. [Submission packet](submission/README.md) · [Application purchase](evidence/first-app-purchase-2026-11-14/report.md) · [Merchant payout](evidence/merchant-claim-2026-11-14/report.md)
+Salvador Vincent Javier · December 12, 2026 · StreamYard Finals, 7–10 p.m. Philippine time. The pitch runs five minutes, followed by three minutes of questions.
 
-## 1. Business narrative
+[Pitch deck · PDF](submission/AegisPay-pitch-draft.pdf) · [Speaker notes](submission/pitch-deck.md) · [Watch the Finals video · 1:53](https://aegispay-live.vercel.app/watch) · [Public proof viewer](https://aegispay-live.vercel.app/)
 
-APIs that agents can buy from, with spending rules outside their prompts. AegisPay supports bounded Testnet payments for agent developers: the model chooses useful fictional data, Noir constrains escrow authorization, Velo sponsors the signed call, and the gateway verifies payment before returning the report. The application preserves a verified purchasing workflow. Customer demand and a sustainable fee model remain hypotheses.
+## Business narrative
 
-Scope success to the dated [purchase/report](evidence/first-app-purchase-2026-11-14/report.md), [separate claim](evidence/merchant-claim-2026-11-14/report.md) and [hosted handoff](demo-handoff.md); [QA release gates](qa-test-plan.md) retain broader deferred obligations.
+A release assistant needs one piece of advice about a dependency. A catalog can tell it which reports exist. Its developer still has to decide what the assistant may spend and what to do if the API charges it but delivery is uncertain.
 
-## 2. Business Model Canvas
+On November 14, Gemini obtained a quote, bought QuickSignal for 0.03 Testnet XLM and read the fictional report. The owner had funded 0.10 XLM of escrow. The app reserved the price against the task's budget, and Noir enforced the owner's per-payment limit and policy expiry. Velo sponsored the same authorization the agent signed. AegisPay checked the chain record before releasing the report. The merchant collected the pending payment in a second transaction. [Application purchase](evidence/first-app-purchase-2026-11-14/report.md) · [Merchant payout](evidence/merchant-claim-2026-11-14/report.md)
 
-| Block | Content | Pitch beat |
-|-------|---------|------------|
-| Value proposition | Autonomous request purchase with observable limits and fulfillment | Problem / workflow |
-| Customer segments | Small agent teams and specialized API owners; no validated customer base | Problem |
-| Why this project | A narrow Noir/Velo integration and honest recovery workflow; no asserted protocol moat | Wedge |
-| Key partners | Noir, Velo, Stellar and model API are technical dependencies, not claimed partnerships | Technology |
-| Key activities | Correct authorization, evidence mapping and delivery | Workflow |
-| Key resources | Working adapter, invariants and inspectable transaction evidence once built | Proof |
-| Cost structure | Model calls, DB/worker hosting, RPC and sponsored chain fees; unbenchmarked | Model |
-| Revenue streams | Potential provider gateway subscription/usage fee; unvalidated, no real-money charging on Testnet | Model |
-| Channels | Hackathon presentation and subsequent direct developer pilots | Ask |
-| Customer relationships | Hands-on test integrations and behavior-based feedback after presentation | Ask |
+## Business Model Canvas
 
-## 3. Timed script and operational runbook
+| Question | Proposed pilot |
+|---|---|
+| Who has the problem? | A team building a release assistant that occasionally needs specialist data, and a provider willing to sell one report at a time. |
+| What would they gain? | The developer can limit spending and review a receipt. The provider can tie access to a paid quote and collect from escrow. |
+| How would we reach and support them? | Work directly with one developer and one provider on a recurring release decision. Observe the first integration and a repeat use. |
+| What would we operate? | The catalog, quote and access gateway, payment observer and receipt history. Core dependencies are Noir, Velo, Stellar and the model API. |
+| What would it cost? | Measure model calls, worker and database hosting, RPC access, sponsored transaction fees and support per fulfilled request. |
+| Who might pay? | Ask the provider to price a successfully fulfilled request. Customer demand, willingness to pay and margin are open questions. |
 
-The handbook requires a **two-minute video**, a **five-minute pitch with live demo**, then **three-minute Q&A**. The form's reported five-minute video maximum does not relax the stricter two-minute target. Use [the complete recording script](submission/recording-script.md) and [eight-slide deck source](submission/pitch-deck.md). An evidence-replay video and refreshed eight-slide PDF are already published; the complete actual model-purchase recording remains outstanding. [Submission packet](submission/README.md) tracks actual links and the current short write-up.
+## Timed script and demonstration
 
-**Before presenting:** open existing hosted Policy/Run/Audit history, explorer and redacted evidence with Testnet and fictional-report labels visible. The original policy and report window have expired: inspect receipt metadata, not a renewed report. No new task, purchase, signature or claim is needed to present saved history. A future purchase requires fresh policy and task consent. Broader TASK-010/TASK-012 gates remain deferred. The recording sequence below is a future capture plan, not authority for financial actions.
+Use the saved owner Run and Audit views and the merchant's saved claim. The purchase took place through the application before its history moved to the hosted service. The original policy and access window have expired. The receipt, merchant claim and public evidence can all be shown without a new signature or payment. [Hosted sign-in](https://aegispay-finals-app.onrender.com/login) · [Public purchase and payout records](submission/README.md#follow-the-money)
 
-| Video time | Beat | Evidence required |
-|------------|------|-------------------|
-| 0–12s | Problem and owner limits | Actual policy/Testnet state |
-| 12–27s | Cap, escrow and two current offers | Confirmed policy and trusted catalog |
-| 27–47s | Genuine model choice and 402 quote | Actual model tools/reason and immutable quote |
-| 47–72s | Noir prepare / Velo sponsor-submit-status | Real timeline; keep pending unresolved |
-| 72–91s | Independent proof and protected resource | Matched invocation/envelope/event plus receipt; no event-only fulfillment |
-| 91–107s | Refusal and wrong-resource denial | Label actual contract simulation vs included transaction |
-| 107–120s | Pending vs separate claim, public links/ask | Separate claim proof; verified URLs only |
+| Clock | Slide | What to show |
+|---|---|---|
+| 0:00–0:25 | 1 · Purchase | Introduce the release assistant and the 0.03 Testnet XLM purchase. |
+| 0:25–1:00 | 2 · Choice | Compare the 0.03 XLM paid quote with the 0.12 XLM DeepTrace listing and the 0.10 XLM cap. |
+| 1:00–1:50 | 3 · Run | Open the November 14 run. Point to discovery, quote, purchase and report read. Show one paid attempt and the receipt. |
+| 1:50–2:35 | 4 · Verification | Trace one signed authorization through Noir, Velo Gas and the independent Stellar checks. Identify the November 7 integration as the earlier test. |
+| 2:35–3:15 | 5 · Payout | Show the merchant's separate claim and the two ledger numbers. Point out the zero pending balance after payout. |
+| 3:15–3:55 | 6 · Uncertain payment | Show the reserved amount and locked report in the November 9 case. Explain what the November 7 over-cap simulation establishes. |
+| 3:55–4:30 | 7 · Pilot | Describe one developer, one provider and the decision the report would need to improve. |
+| 4:30–5:00 | 8 · Invitation | Invite a developer and a provider to bring a recurring release decision and a report endpoint. Leave the public receipts on screen. |
 
-Allow actual pending time; disclose edits/wait intervals. Network fallback is a labeled recording of an actual earlier run with timestamp/matching proof. Use dated Nov14 application evidence and existing hosted history, while keeping the Nov7 integration replay separate; do not imply the expired report is readable. Never force a state to fit the timer.
+If the hosted console is waking, play **0:32–1:22** of the Finals video during slide 3 and **1:23–1:38** during slide 5. Let the recording narrate those excerpts. The November 7 Drive replay covers the earlier SDK integration. [Local Finals MP4](submission/AegisPay-finals-backup.mp4) · [Chapter guide](submission/README.md#in-the-recording)
 
-**Five-minute live pitch:** slide 1 problem/boundary 0:00–0:25; slide 2 workflow/users 0:25–0:55; slide 3 recorded application evidence 0:55–2:10; slide 4 architecture 2:10–2:50; slide 5 verified proof 2:50–3:25; slide 6 recovery 3:25–4:00; slide 7 pilot/economics hypotheses 4:00–4:30; slide 8 status/ask 4:30–5:00. Then Q&A until 8:00. Salvador Vincent Javier owns every beat; no fictional teammate.
+## Q&A ownership map
 
-| Official criterion | Weight | Pitch evidence / honest gap |
-|--------------------|--------|-----------------------------|
-| Agentic payments fit | 30% | Nov14 Gemini choice/purchase/report; Nov7 SDK proof alone is separate |
-| Technical execution | 25% | Same-transaction Noir/Velo proof, invariants, deployed app; remaining gates explicit |
-| Innovation | 20% | Agent purchase plus inspectable constrained authorization; no unsupported novelty/moat claim |
-| Real-world potential | 15% | Specific developer/API-provider pilot; demand and sustainable pricing unvalidated |
-| Pitch and demo | 10% | Clear two-minute recording, five-minute live pitch, linked proof and honest fallback |
+Salvador Vincent Javier takes the product, engineering and business questions.
 
-## 4. Q&A ownership map
+| Question | Answer |
+|---|---|
+| Did the model buy anything? | Yes. Gemini requested and accepted the QuickSignal quote, then read the fictional report. The payment and separate payout are real Stellar Testnet transactions. |
+| Who controls how much it can spend? | The owner funds finite escrow and signs a policy with a cap and expiry. The app enforces the run budget and the accepted price. The model has no signing key. |
+| What does each SDK do? | Noir prepares the escrow call under the owner's policy. Velo Gas sponsors and submits that signed authorization. The worker saves the reservation ID before dispatch so later checks can identify the original payment. |
+| How does the API know which report to release? | The gateway binds the buyer, quoted resource, asset, amount and merchant to the payment. It checks successful Velo execution, independently verifies the chain envelope and Noir call, and matches the event. The event alone omits the agent and asset. |
+| What happens if the payment times out? | The original reservation stays under observation. Spending capacity stays reserved and the report stays locked. Rechecking the reservation uses no new signature or payment. |
+| Did the merchant get paid immediately? | Authorization credits the merchant's pending balance. The merchant signed a separate claim for 0.03 Testnet XLM. It was verified after midnight on November 15 in Manila. |
+| Why does QuickSignal now show 0.04 XLM? | The merchant changed the price for later quotes. The November 14 receipt still shows 0.03 XLM. The receipt remains available after the report's 15-minute access window. |
+| Is this x402? | AegisPay uses HTTP 402 for its own quote and access flow. The integration has not been certified against x402 v2. |
+| Who would pay for this? | A provider fee per fulfilled request is one option to test. The proposed pilot would measure benefit to the developer and cost to the provider. |
 
-Salvador Vincent Javier is the single presenter/owner for product, technical workflow and business questions; there are no fictional speakers.
+## Interview probes for the proposed pilot
 
-| Question | Owner | Answer |
-|----------|-------|--------|
-| Is the data real? | Vincent | Reports are fictional fixtures; payment evidence is real only when linked to successful Testnet records |
-| Is this x402 compliant? | Vincent | HTTP 402-inspired proprietary adapter; no v2 conformance claim |
-| How do both SDKs matter? | Vincent | Noir policy/escrow preparation; Velo sponsors/submits that same authorization; independent RPC proof gates access |
-| Does this guarantee a daily budget? | Vincent | Noir enforces per-payment cap/expiry and finite escrow; app enforces this run's ceiling |
-| Is a URL bound on-chain? | Vincent | No; gateway binds quote/resource to parsed signed operation in its DB |
-| Has the merchant received spendable funds? | Vincent | Authorization credits pending escrow; merchant claim is a separately signed transaction |
-| Why not prepaid keys? | Vincent | They may be preferable; this tests wallet-based agent purchasing ergonomics, not proven superiority |
-| What if it times out? | Vincent | Retain saved identity and reconcile; no report or second automatic charge |
-| Who pays and is it sustainable? | Vincent | A provider service fee is a hypothesis; real cost/margin/customer validation is pending |
-| Does it satisfy the hackathon? | Vincent | Mandatory October 24 IDs match proof; actual Velo role is Gas. The hosted Testnet application preserves the verified model purchase/report and separate merchant claim; broader production/live qualification remains deferred; organizer Gas interpretation, registration and late acceptance are unconfirmed. No eligibility promise |
-
-## 5. Interview probe sheet
-
-After the hackathon, test whether wallet-native per-request purchasing solves a recurring problem for agent developers/API owners. Do not delay the build for invented validation.
-
-1. Show the last agent workflow that needed a new paid API. Where did account/billing setup block it?
-2. What did you do, pay or build to get past that block?
-3. Show a recent overspend or failed fulfillment and its operational cost.
-4. Why did current API keys/prepaid credits fail, if they did?
-5. Would you supply a real endpoint or run for a small integration pilot?
-
-No interviews have been performed here. Log observed past behavior and actual commitments separately from opinions. No testimonial or demand statistic is fabricated.
+1. Show us the last release decision where the free listing left a question unanswered. What did you do next?
+2. Which report would have changed that decision, and how often does that question recur?
+3. What did it take to buy and integrate a similar API response? What happened when a request failed after payment?
+4. Would you bring a recurring task or a report endpoint to a pilot, and what outcome would justify using it again?

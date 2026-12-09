@@ -1,6 +1,6 @@
 # AegisPay — product requirements
 
-**Status:** execution specification, 2026-11-07. Origin: [IDEA.md §§2–5 and §23](../IDEA.md). The dated integration, application purchase and hosted handoff evidence are distinct; broader release qualification remains deferred.
+The application has completed one verified Gemini purchase and a separate merchant payout on Stellar Testnet. The November 7 SDK integration has its own transaction record. [Observed results and open cases](verification.md)
 
 ## Overview & goals
 
@@ -45,7 +45,7 @@ The owner provisions and funds a restricted agent. The agent developer inspects 
 ## Business rules
 
 - **BR-001:** Only Stellar Testnet and one verified native-XLM SAC are enabled. Prices, balances, fees and nonce values use integer arithmetic; JSON uses decimal strings. Equations are in [methods](methods.md).
-- **BR-002:** Seed-default fixture offers are QuickSignal 300000 and DeepTrace 1200000 stroops; per-payment cap and per-run task ceiling are 1000000; initial escrow target is 10000000. These are fictional fixture configuration, not commercial prices. The delivered independent context later set future QuickSignal metadata to400000 without changing the Nov14 paid quote300000; see [operator handoff](demo-handoff.md). Policy expiry defaults to one hour from registration. Zero/no-expiry policy is refused by the app.
+- **BR-002:** Seed-default fixture offers are QuickSignal 300000 and DeepTrace 1200000 stroops; per-payment cap and per-run task ceiling are 1000000; initial escrow target is 10000000. These are fictional fixture configuration, not commercial prices. The merchant later set future QuickSignal quotes to 400,000 stroops. The November 14 paid quote remains 300,000. [Price change](evidence/merchant-claim-2026-11-14/future-price.json) Policy expiry defaults to one hour from registration. Zero/no-expiry policy is refused by the app.
 - **BR-003:** A run reserves its total accepted spend in a locked DB transaction before signing. One active run/payment operation per configured agent; the model cannot invoke concurrent payments or owner tools. Budget includes unresolved reservations. No automatic new quote/payment after a timed-out purchase.
 - **BR-004:** Quote lifetime is 120 seconds. An attempt must pass freshness at acceptance and immediately before first sponsorship/submission; a stale unsubmitted operation cannot spend. A valid submission dispatched in time that confirms late still earns its entitlement. Expiry never cancels an already handed-off payment.
 - **BR-005:** One 15-minute entitlement window starts when authorization is verified. Repeated reads of that same purchase during the window are allowed and never consume another payment. Different owner, quote or resource is denied. Expiry requires a new purchase; an unexpired prior receipt is recoverable by its authenticated owner.
@@ -87,16 +87,16 @@ The owner authenticates to the invite-only console, connects Freighter, and sign
 - **F-009:** WHEN proofs are replayed or substituted, the system SHALL deny cross-purchase access and retain at most one entitlement.
 - **F-010:** WHEN state changes, the system SHALL show redacted quote, policy, attempt, ledger and claim evidence without falsely resolving unknown state.
 - **F-011:** WHEN merchant claim confirms, the system SHALL show its own transaction and claim outcome without changing existing purchase authorization.
-- **F-012:** WHEN a fresh checkout follows onboarding, one root install SHALL install real declared workspaces and documented gates SHALL reproduce the app, separating synthetic tests from Testnet artifacts. Submission SHALL provide a working public deployed app, ordered root README, public repo, two-minute video, publicly viewable deck, short write-up, team names/Discord handles and Testnet proof. TASK-011, TASK-012 and TASK-013 own these additional delivery gates; none is complete merely from this specification.
+- **F-012:** A fresh checkout installs all application workspaces from one lockfile. A submission includes the public app, ordered README, source repository, two-minute recording, pitch deck, short write-up, team details and Testnet evidence. [Presentation materials](submission/README.md)
 
 ## Non-goals
 
-All exclusions in IDEA.md §5.3 hold. Also exclude full SaaS accounts, public signup, generic wallet support, a generalized merchant SDK, Redis, Kubernetes, background workflow frameworks and a generalized daily spending policy. No market validation project is required before this hackathon build.
+The implementation supports a single owner, agent and merchant, Stellar Testnet, native XLM, two fictional report offers and Freighter. Public enrollment, mainnet, arbitrary assets and commercial report distribution are outside its scope.
 
 ## Dependencies
 
-See [research](research.md) for observed package facts and [implementation plan](implementation-plan.md) for integration gates. Testnet wallets/funds, configured Velo Gas access and a model API key are external prerequisites.
+The authenticated service uses PostgreSQL, funded Testnet accounts, Velo Gas Station and a Gemini API project. The public receipts and recording can be viewed independently. [Pinned SDKs](research.md) · [Local setup](onboarding.md)
 
 ## Open questions
 
-The handbook fixes all six mandatory requirements, October 24 contract tuple, rubric and format; [context](../context.md) records provenance and the passed deadline. One same-transaction integration is evidenced; TASK-002 review fixes remain pending. External uncertainties are organizer-specific Gas interpretation, late-submission acceptance, registration/Discord details, real model access and hosting configuration. F-005 still requires the real LLM loop; handbook allowance for rule-based agents does not cut it. Routine stack/auth/recovery choices remain resolved.
+A second application purchase after repricing, broader live policy refusals, revocation and recovery still need end-to-end Testnet qualification. The older unresolved handoff keeps its original reservation. [Verification scope](verification.md) · [Test cases](qa-test-plan.md)

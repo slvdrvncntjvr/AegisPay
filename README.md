@@ -1,101 +1,110 @@
 # AegisPay
 
-AegisPay lets an AI agent buy a paid API response within a human-set limit. The API releases the response after it independently verifies payment on Stellar Testnet.
+A release assistant can buy a specialist API report within its owner's spending limit. The provider releases the report once it can verify the payment on Stellar Testnet.
 
-Gemini chose the QuickSignal release-triage report and paid 0.03 Testnet XLM. The owner console shows its quote, authorization and receipt. The merchant console shows the separate payout. Operators can sign in with their existing role tokens. [Hosted application](https://aegispay-finals-app.onrender.com/login) · [Application receipt](docs/evidence/first-app-purchase-2026-11-14/report.md) · [Merchant claim](docs/evidence/merchant-claim-2026-11-14/report.md) · [Operator guide](docs/demo-handoff.md)
+**Live website** · [Explore the payment](https://aegispay-live.vercel.app/) · [Owner and merchant sign-in](https://aegispay-finals-app.onrender.com/login)
 
-- **Finals video** — watch the 1:53 narrated walkthrough of the recorded model purchase and separate payout. [Watch or download the MP4](docs/submission/AegisPay-finals-backup.mp4)
-- **Public proof viewer** — inspect the November 7 SDK authorization and claim without signing in. [Open the proof viewer](https://aegispay-live.vercel.app)
-- **Earlier recordings and hosting** — the 1:52 integration replay and original authenticated preview document the earlier milestone. The preview database expires December 10. [Original replay](docs/submission/aegispay-demo.mp4) · [Historical preview](https://aegispay-auth-preview.onrender.com/app)
-- **Deck:** [public eight-slide PDF](https://github.com/slvdrvncntjvr/AegisPay/blob/main/docs/submission/AegisPay-pitch-draft.pdf).
-- **Team:** Salvador Vincent Javier; Discord/registration confirmation remains external.
+**Video (1:53)** · [Watch the purchase and payout](https://aegispay-live.vercel.app/watch)
 
-The application, four workspaces, PostgreSQL persistence, bounded Gemini loop, authenticated console and human-wallet APIs are implemented. One real model-driven purchase/report and its separate merchant payout passed. The hosted application preserves that exact history and nonce. Broader second-purchase, refusal, recovery, lifecycle and production qualification remain deferred under the user-selected Testnet handoff. The [task ledger](docs/implementation-plan.md) preserves those separate scopes.
+**Pitch deck** · [Eight slides (PDF)](docs/submission/AegisPay-pitch-draft.pdf)
 
-## Implemented behavior
+**Team** · Salvador Vincent Javier
 
-Owner Policy/Run/Audit and merchant Pending/Offers/Claim screens use authenticated APIs. Merchant edits affect future prices; accepted quotes stay immutable. Amounts are integer stroops. The worker persists reservation identity before its single submission boundary; unknown outcomes stay held and unentitled. Protected reports require matching Velo execution and independent Noir envelope/invocation/event evidence. Merchant claim is separate.
+## Problem
 
-Freighter actions require explicit human review and the configured Testnet signer. Reclaim checks revocation and rejects unresolved purchases; pending reclaim also blocks new purchases. Durable wallet observation jobs use saved hashes, lease fencing and authenticated wake. Only an exact independently included failed human-wallet transaction can terminate as failed; ambiguous data stays unknown. Synthetic local tests do not establish live acceptance.
+A release engineer may need one dependency report from a paid API. Giving an assistant a reusable payment credential gives it more authority than that purchase requires. The API provider also needs a way to tell whether a particular request was paid.
 
-The real Gemini run completed one QuickSignal purchase and entitled report read. The separate merchant claim paid 0.03 Testnet XLM. At the last verified checkpoint, escrow was 0.07 XLM and merchant pending was 0; future QuickSignal quotes were set to 0.04 XLM while the paid quote stays 0.03 XLM. Renew the expired finite owner policy in Freighter before a new task. Receipt metadata remains available; the original expired report window is not extended.
+## Solution
+
+AegisPay lets the assistant compare reports and accept a fixed quote. Its owner sets a spending limit and funds an escrow. The API checks the payment against the quote before it grants access. In the recorded run, Gemini bought QuickSignal for **0.03 Testnet XLM** and read the report. The reports are fictional release-triage fixtures. [Purchase record](docs/evidence/first-app-purchase-2026-11-14/report.md)
+
+## How the agentic payment works
+
+1. The assistant discovers two offers and requests an HTTP 402 quote for QuickSignal. The quote fixes the report, merchant, asset, amount and expiry.
+2. Accepting it reserves 300,000 stroops against the task budget. The worker checks the owner's Noir policy and escrow, allocates a nonce, and signs that specific authorization.
+3. Velo sponsors the transaction. The worker saves Velo's reservation ID and the inner transaction hash before submitting once. If the outcome is uncertain, it observes that same reservation and keeps the budget held.
+4. The gateway matches successful Velo execution with the Stellar envelope, the Noir invocation and the authorization event. The assistant can then read the report for 15 minutes. The merchant signs a separate claim to collect the escrowed payment. [Payment worker](apps/server/src/worker/payment.ts) · [Receipt verification](src/server/integrations/payment-verifier.ts)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  H[Owner / merchant Freighter] --> W[apps/web: Next Node UI and API]
-  W --> D[(PostgreSQL / Drizzle)]
-  W -->|authenticated wake| S[apps/server: Node worker]
-  S --> D
-  S --> A[packages/agent: bounded Gemini tools]
-  S --> N[Noir policy and escrow]
-  S --> V[Velo Gas sponsor / submit / observe]
-  N --> T[Stellar Testnet]
-  V --> T
-  T --> E[Independent invocation / envelope / event verification]
-  E --> D
-  P[packages/shared: schemas and types] --> W
-  P --> S
+  O[Owner or merchant] -->|Freighter| W[Next.js console and API]
+  W <--> D[(PostgreSQL)]
+  W -->|Wake| R[Node worker]
+  R <--> D
+  R <--> G[Gemini tool loop]
+  R -->|Signed Noir authorization| V[Velo Gas Station]
+  V --> S[Stellar Testnet · Noir contracts]
+  S -->|Envelope, invocation and event| R
 ```
 
-[System design](docs/system-design.md), [API](docs/api-spec.md) and [security](docs/security-compliance.md) own the contracts. The active Finals application runs on separate Render Free web and authenticated worker services with PostgreSQL persistence. The earlier console preview has no financial/model worker credentials and remains a separate historical deployment. Broader production and hosted-payment qualification remain deferred.
+The public viewer serves saved evidence. The authenticated console reads the owner's runs, receipts and policy, or the merchant's offers and claims. [Architecture](docs/system-design.md) · [HTTP API](docs/api-spec.md)
 
-## Application evidence
+## Noir integration
 
-The [14 November Gemini purchase and report](docs/evidence/first-app-purchase-2026-11-14/report.md) records one 300000-stroop QuickSignal purchase. The [separate claim verified 15 November Manila time](docs/evidence/merchant-claim-2026-11-14/report.md) records the merchant payout and future 400000-stroop metadata. [Hosted delivery](docs/evidence/demo-delivery-2026-11-15/report.md) preserved that exact history without another financial handoff. These are dated observations, not a fresh balance check; the original report window and finite policy have expired.
+`@noirx402/agent-sdk` **0.3.0** connects the Device Registry, Agent Registry and Payment Escrow. The worker calls `getDeviceOwner`, `getDeviceAgent`, `getPolicy`, `getEscrowToken` and `checkPayment` against the quoted asset and amount. It uses `prepare` to build the `authorize` invocation, inspects it, then signs. Freighter handles owner setup and the merchant's claim. [Authorization calls](apps/server/src/worker/live-adapter.ts#L25-L35) · [Wallet operations](src/server/domain/wallet.ts) · [Contract and ABI checks](scripts/verify-contracts.ts)
+
+## Velo integration
+
+`@carts1024/velo-sdk` **1.0.0** carries that same signed authorization through Gas Station. The worker calls `gas.sponsor`, persists the reservation, calls `gas.submit` with retries disabled and uses `gas.getStatus` to observe the original identity. The recorded outer transaction charged **85,639 stroops** in fees. [Sponsorship, submission and status](apps/server/src/worker/payment.ts#L117-L153) · [Velo client](src/server/integrations/velo.ts)
 
 ## Testnet proof
 
-One genuine **300000-stroop (0.03 Testnet XLM)** authorization from Nov 7:
+| November 14 application transaction | Ledger | Evidence |
+|---|---:|---|
+| QuickSignal purchase, 0.03 XLM | 5,729,440 | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/01067cca03fa5de9c03bdc401b999fa4b241c3677721ce98a57f66848ad304a2) · [Purchase verification](docs/evidence/first-app-purchase-2026-11-14/verification.json) |
+| Merchant claim, 0.03 XLM | 5,729,654 | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/ccebd961e44e4b8550688a43d0e6938bb97385fade73bb47a2d7016407eb9a96) · [Claim verification](docs/evidence/merchant-claim-2026-11-14/verification.json) |
 
-- [Outer fee-bump transaction](https://stellar.expert/explorer/testnet/tx/6e898ad830e866f0831577849361739cea7ad03cfbfcee9febf0fc057633d381) and [inner transaction](https://stellar.expert/explorer/testnet/tx/1d39c3e3d7f400475aa2686f173a943346c5870635731fbd62fa41f1f912fa7a) identify the same purchase.
-- [Separate merchant claim](https://stellar.expert/explorer/testnet/tx/94cea8bb561576ab71d4419571b92bd2fe7d8eada1273ff16960a716160c9a18).
-- [Verified redacted report](docs/evidence/testnet/spike-c080d947-714b-43cf-92d0-ad9ed7c01439-1794064999769.json). Actual Velo/ledger fee: 82496 stroops. Multiple exports do not count as distinct purchases.
+The original report-access window and owner policy have expired. The receipt retains the original price and nonce. The public viewer also includes the separate November 7 SDK transaction and an over-cap contract simulation. [November 7 source record](docs/evidence/testnet/spike-c080d947-714b-43cf-92d0-ad9ed7c01439-1794064999769.json)
 
-The historical over-cap refusal occurred in deployed-contract simulation, unsigned and unsubmitted. It is not an included failed transaction. Separate Nov 9 application attempt `f69178b7-0b0b-46fa-8e82-65c2dd5deee5` remains unknown, reserved and unentitled. No resend, nonce reset, reclaim or hold release is authorized.
+## Repo structure
 
-Pinned Noir **0.3.0**, Stellar SDK **16.4.1** and Velo **1.0.0** use the mandatory October 24 contracts verified by the spike. No custom deployment, mainnet, checkout substitution or x402 conformance is claimed. [Integration source](src/server/integrations/) and [research](docs/research.md) provide details.
+| Directory | Contents |
+|---|---|
+| `apps/web/` | Public proof viewer, sign-in, private console and Node API routes |
+| `apps/server/` | Durable job consumers, wallet observation and payment execution |
+| `packages/agent/`, `packages/shared/` | Tool-loop limits, shared schemas and types |
+| `src/server/` | Quotes, authorization, database migrations, receipt verification and provider adapters |
+| `tests/`, `scripts/` | Unit, PostgreSQL, browser and SDK checks |
+| `deployment/`, `docs/` | Runtime configuration, technical references, transaction records and pitch materials |
 
-## Run and verify
+## Run it locally
 
-Use Node **24.22.1**, Corepack pnpm **12.18.0**, Python 3 and Docker Desktop for isolated PostgreSQL **17.11**. From the repository root:
+Use Node **24.22.1** and Corepack pnpm **12.18.0**. From the repository root, start the public viewer:
 
-```text
-corepack.cmd pnpm install --frozen-lockfile
-corepack.cmd pnpm db:setup
-corepack.cmd pnpm typecheck
-corepack.cmd pnpm lint
-corepack.cmd pnpm test:unit
-corepack.cmd pnpm test:integration
-corepack.cmd pnpm test:spike
-corepack.cmd pnpm build
-python tools/check-docs.py
-python fmd/tools/check-implementation-plan.py docs/implementation-plan.md --strict
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
 ```
 
-Where pnpm is on PATH, `pnpm` is equivalent. `db:setup` preserves its ignored configuration and starts only the workspace-owned Docker DB. Integration tests use fresh UUID-owned schemas in distinct loopback `aegispay_integration`; never aim them at financial state.
+Open `http://localhost:3000`. The public viewer works without keys or a database. On Windows, use `corepack.cmd` if PowerShell blocks the script shim.
 
-Use [.env.example](.env.example) as a variable catalog. Web configuration belongs in `apps/web/.env.local` or an isolated process environment; root `.env.worker.local` is loaded only by scripts that name it. Agent/provider/encryption keys stay worker-only; login secrets stay server-side. [Onboarding](docs/onboarding.md) covers startup and consent.
+For local database and payment-boundary tests, start Docker and run `corepack pnpm db:setup`, then `corepack pnpm test:integration`. Unit tests run with `corepack pnpm test:unit`. To operate a private Testnet instance, configure the web and worker separately and use Freighter with the intended Testnet account. [Setup and verification](docs/onboarding.md)
 
-`corepack.cmd pnpm dev` starts web; `corepack.cmd pnpm worker` starts payment/model/wallet consumers. Starting a funded worker can execute existing jobs: review its isolated context and per-process permission first. Generated persistent configuration defaults to `RUN_TESTNET=0`. That flag does not disable saved-identity observation or manually approved human-wallet actions.
+## Environment variables
 
-Browser tests need a separately started production web process, `UI_BASE_URL` (default `http://127.0.0.1:3017`) and installed Chromium. Run `corepack.cmd pnpm test:e2e --workers=1`. Protected API transport is intercepted; this is not live acceptance.
+| Names | Purpose | Source |
+|---|---|---|
+| `APP_ORIGIN`, `DATABASE_URL`, `TEST_DATABASE_URL` | Web origin, application storage and isolated test storage | Local runtime, PostgreSQL and `db:setup` |
+| `GEMINI_API_KEY`, `AGENT_MODEL` | Worker model access and model selection | Google AI Studio project |
+| `VELO_GAS_API_KEY`, `VELO_GAS_BASE_URL` | Testnet transaction sponsorship | Velo Gas Station project |
+| `STELLAR_RPC_URL`, `NOIR_*_ID` | Network and deployed contract identities | Stellar Testnet RPC and the hackathon contract deployment |
+| `AGENT_SECRET`, `ENVELOPE_ENCRYPTION_KEY`, `RECEIPT_SIGNING_KEY` | Agent signer, stored-envelope encryption and receipt authentication | Dedicated Testnet agent key and independently generated server secrets |
+| Role tokens, public wallet addresses and worker wake settings | Bind each role and authorize the web-to-worker wake request | Operator configuration |
 
-## Command boundaries
+The variable catalog identifies the process that receives each value. Keep worker credentials out of web configuration. [Full environment template](.env.example)
 
-| Command | Evidence scope |
-|---------|----------------|
-| `test:spike` | Offline SDK/journal safeguards |
-| `test:testnet` | Opt-in historical spike acceptance, not complete app release |
-| `demo:smoke` | Inert default; `--offline` is synthetic model/tool/DB coverage; `--model-only` is stub offer choice |
-| `node --import tsx scripts/model-smoke.ts --worker-env-file .env.worker.local` | Bounded provider tool roundtrip, no DB/payment access |
-| `node --import tsx scripts/release-rehearsal.ts` | Inert, exit 2; explicit independent manifest/phase required |
+## Screenshots
 
-The new release runner has diagnostic preflight/wallet reads, a durable zero-budget app-model phase, identity-only verification and a disabled purchase mode. Its historical diagnostic scope does not establish broader release qualification. Automated purchase execution is disabled pending durable exact-price/deadline authority; existing manual app acceptance still requires fresh explicit consent in an independent context. [Runner limits and manual steps](docs/evidence/demo-readiness-2026-11-14/rehearsal.md).
+![The public AegisPay viewer showing the authorized amount and evidence behind it.](docs/images/payment-proof.png)
 
-## Delivery status
+![The dated November 7 integration receipt shows the inner authorization, outer sponsored transaction and separate merchant claim.](docs/images/receipt-detail.png)
 
-The Finals project form is due **December 10 at 11:59 p.m. PH**. The live StreamYard event is **December 12, 7–10 p.m. PH**. Render reports the historical preview database expires December 10 at 7:55 p.m. PH and the active Finals database expires December 14 at 10:00 p.m. PH. The updated video, logo and deck are in the submission packet. [Finals materials](docs/submission/README.md) · [Release qualification](docs/qa-test-plan.md)
+## What's next
 
-Built with Noir, Velo, Stellar, Next.js/React, TypeScript, PostgreSQL/Drizzle, Gemini, Freighter and FMD. Reports are fictional fixtures. Demand and sustainable economics remain unvalidated.
+Qualify a second purchase after a price change and exercise revocation and recovery end to end on Testnet. The earlier unresolved application attempt retains its original reservation and grants no report access.
+
+## Credits
+
+Noir provides the wallet policy and escrow contracts. Velo provides transaction sponsorship and status. AegisPay uses the Stellar SDK, Freighter, Gemini, Next.js, PostgreSQL and Drizzle. Bricolage Grotesque ships under the SIL Open Font License. [Font license](apps/web/public/fonts/OFL-Bricolage-Grotesque.txt)

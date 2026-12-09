@@ -5,9 +5,9 @@ import { Identifier, SectionTitle, Status } from './primitives';
 import { ResourceIdentity, resourceName } from './resource-presentation';
 
 export function AuditPanel({ attempts }: { attempts: Attempt[] }) {
-  return <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit"><SectionTitle number="03" title="Follow the evidence." detail="Submission, authorization and merchant claim are separate facts." />
-    <p className="pc-section-note">Observe only the saved identity. Unknown and manual review retain held budget and grant no report access.</p>
-    {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : <p className="pc-empty">No payment attempts returned. There are no seeded purchases or receipts.</p>}
+  return <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit"><SectionTitle title="Payment history" detail="Open a verified receipt to see its amount, resource and original access window." />
+    <p className="pc-section-note">For an unresolved payment, check the saved operation. Its budget stays reserved and report access stays locked.</p>
+    {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : <p className="pc-empty">No payment attempts have been saved for this account.</p>}
   </section>;
 }
 
@@ -44,17 +44,17 @@ function AttemptRow({ initial }: { initial: Attempt }) {
     finally { lock.current = false; setBusy(false); }
   }
   return <article className="pc-attempt"><div className="pc-row"><Status value={a.status} /><button className="pc-button" type="button" disabled={busy} onClick={() => { void action('observe'); }}>Observe saved operation</button></div>
-    <div className="pc-attempt-context"><p>{a.status === 'authorized' ? 'Independent authorization verified by the server. Funds credit merchant-pending escrow; a merchant claim is separate.' : ['unknown', 'manual_review'].includes(a.status) ? 'Unresolved and unentitled. Keep the original operation, nonce and reservation; observation never signs or submits again.' : 'This state does not establish authorization or access. Local refusal does not establish an included failed transaction.'}</p>{a.errorCode && <code className="pc-error">{a.errorCode}</code>}</div>
+    <div className="pc-attempt-context"><p>{a.status === 'authorized' ? 'The verified authorization credited merchant-pending escrow. A separately signed claim pays the merchant.' : ['unknown', 'manual_review'].includes(a.status) ? 'The outcome is unresolved. Checking the original operation preserves the reservation and keeps report access locked.' : 'Report access requires verified authorization. Check the saved operation for its latest status.'}</p>{a.errorCode && <code className="pc-error">{a.errorCode}</code>}</div>
     <details><summary>Payment identities &amp; evidence</summary><div className="pc-id-grid"><Identifier label="Attempt ID" value={a.attemptId} /><Identifier label="Quote ID" value={a.quoteId} /><Identifier label="Operation ID" value={a.operationId} /><Identifier label="Velo reservation ID" value={a.veloRequestId} /><Identifier label="Inner Noir hash" value={a.innerHash} /><Identifier label="Outer fee-bump hash" value={a.outerHash} /></div><p className="pc-caption">Velo status: {a.veloStatus ?? 'Unavailable'}. Inner, outer and event transaction hashes stay distinct until independently mapped.</p></details>
     {a.status === 'authorized' && a.receiptId && <button className="pc-button" disabled={busy} onClick={() => { void action('receipt'); }}>View receipt metadata</button>}
     {a.status === 'authorized' && !a.receiptId && <p className="pc-notice">Receipt identity has not been observed. Observe the saved operation to check entitlement.</p>}
     {error && <p className="pc-error" role="alert">{error}</p>}
-    {receipt && <div className="pc-receipt"><div className="pc-row"><h3>Resource-scoped receipt</h3><span className="pc-caption">{receipt.fixtureVersion}</span></div><p>{resourceName(receipt.resourceKey)}</p><ResourceIdentity resourceKey={receipt.resourceKey} /><p>Original access window ends {time(receipt.validUntil)}. Expiry never extends on refresh.</p>
+    {receipt && <div className="pc-receipt"><div className="pc-row"><h3>Resource-scoped receipt</h3><span className="pc-caption">{receipt.fixtureVersion}</span></div><p>{resourceName(receipt.resourceKey)}</p><ResourceIdentity resourceKey={receipt.resourceKey} /><p>Original access deadline · {time(receipt.validUntil)}.</p>
       <p><strong>Authorized amount: {amount(receipt.evidence.amountStroops)}</strong> <code>{String(receipt.evidence.amountStroops ?? 'Unavailable')} stroops</code></p>
       <p>Actual fee: {amount(receipt.evidence.actualFeeStroops)} · provenance: {String(receipt.evidence.feeProvenance ?? 'unavailable')}</p>
       <div className="pc-id-grid">{[['innerHash','Verified inner hash'],['outerHash','Verified outer hash'],['observedEventTxHash','Observed event transaction hash'],['noirEventId','Noir event ID'],['ledgerSequence','Ledger'],['nonce','Authorization nonce'],['merchantAddress','Receipt merchant'],['assetContractId','Receipt asset'],['evidenceDigest','Evidence digest']].map(([field,label]) => <Identifier key={field} label={label!} value={typeof receipt.evidence[field!] === 'string' ? receipt.evidence[field!] as string : null} />)}</div>
       <button className="pc-button pc-primary" disabled={busy || Date.parse(receipt.validUntil) <= Date.now()} onClick={() => { void action('resource'); }}>Read entitled report</button>
-      {Date.parse(receipt.validUntil) <= Date.now() && <p className="pc-notice">Entitlement expired. Receipt metadata remains available; report access is closed.</p>}
+      {Date.parse(receipt.validUntil) <= Date.now() && <p className="pc-notice">Report access has expired. The original receipt is still available.</p>}
       {report && <div className="pc-report"><h3>{report.report.title}</h3><p>{report.report.label}</p><ul>{report.report.findings.map((finding, i) => <li key={i}>{String(finding)}</li>)}</ul></div>}
     </div>}
   </article>;

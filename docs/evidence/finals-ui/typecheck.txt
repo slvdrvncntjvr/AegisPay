@@ -1,2 +1,0 @@
-$ tsc --noEmit && pnpm --filter @aegispay/web typecheck
-$ tsc --noEmit

@@ -1,15 +1,11 @@
-# Actual independent wallet setup and manual task readiness
+# Owner policy and escrow
 
-The current user-controlled owner completed all three manual Testnet setup signatures. [Read-only preflight](setup-preflight.json) and [worker arming receipt](worker-armed.json) independently match RPC success and Horizon success/hash/ledger for registration5728971, finite policy5729179 and funding5729186. Actual contract reads match the selected owner, independent agent, native SAC, cap1000000stroops, escrow1000000stroops and merchant pending0. Policy expires2026-11-14T15:48:20Z (23:48:20 Manila). Local nonce0 and complete initial registration history satisfy the existing continuity guard. All3setup observation jobs are done; no run/quote/payment/entitlement/claim exists.
+The owner signed three transactions on Stellar Testnet before the November 14 QuickSignal purchase. AegisPay verified their inclusion and read back the funded policy. [Setup verification](setup-preflight.json)
 
-The exact saved setup-worker PID, node executable, command arguments and creation time were verified before stopping it. The web app remained running. A new exclusive custody marker tracks its replacement worker; the launcher verifies owned local DB, exact selected actors/contracts, finite policy/escrow, completed setup jobs, empty execution tables and adapter configuration before startup. Only this process receives RUN_TESTNET=1; persistent private worker configuration remains0. No signer method, Velo sponsor/submit, task-start API or model generation is invoked by this launcher. There is no automatic purchase on startup; the owner still supplies fresh intent through Start task in the authenticated console. Existing runtime guards remain responsible for every accepted quote, reservation, increasing nonce, single handoff and independent entitlement verification.
+| Action | Ledger | Confirmation (UTC) |
+|---|---:|---|
+| Register device | 5,728,971 | [15:01:39](https://stellar.expert/explorer/testnet/tx/1a90bea9260d2043fb62a5b26ded7ac4dd8a6426f51955d3767cfe44ce19b288) |
+| Register agent and finite policy | 5,729,179 | [15:18:59](https://stellar.expert/explorer/testnet/tx/fee5f97d0e62af1d0f4e2eb435e55af0b6bf53adc6057b8ac984c8afc745e9ea) |
+| Fund escrow | 5,729,186 | [15:19:34](https://stellar.expert/explorer/testnet/tx/cb428c033e7756e97ebbfb8f4781e9fb999693def2f9748c6edc849a92c5d0ef) |
 
-Actual post-start web3019/worker3020 health both return200. SQL still shows runs0,quotes0,attempts0,entitlements0 and only3completed wallet jobs. The original unrelated unknown incident, old preview and separate hosted database are untouched. The activation is local; no hosted release or successful app purchase is claimed.
-
-Validation: `node --check deployment/finals/local-release/task-worker.mjs` passes; actual preflight/arming commands above exit0; documentation/strict task checks pass. No app source changed since the previously accepted155PostgreSQL/types/lint/build and real browser gates; those are prior evidence, not rerun counts for this launcher. Private startup custody/logs remain ignored. Secrets and signed XDR are absent from these public receipts.
-
-## Next owner action
-
-Refresh chain observation in the owner console, then use the task composer. Suggested intent: “Assess demo-parser using QuickSignal only. Buy its report once at0.03TestnetXLM, then summarize it. Do not buy DeepTrace or additional reports.” Current QuickSignal price is300000stroops; DeepTrace1200000stroops exceeds the policy cap. Normal task budget and total escrow are1000000stroops (0.1TestnetXLM); model instructions are untrusted intent and do not reduce that durable budget to an exact one-purchase limit. The trusted guards enforce the policy/run/escrow ceilings. Clicking Start task supplies the fresh manual task intent; the coordinator has not clicked it.
-
-Observe the saved run if it waits for payment or shows unknown; never create another purchase to replace it. Merchant claim, changed-price/second distinct purchase, actual sensible no-purchase/refusal/recovery, revoke/reclaim and hosted release gates remain required. TASK-029 finishes setup observation and guarded local worker readiness only; TASK-007/009/010/012/013 are not completed by these receipts.
+The funded escrow and per-payment limit were each **0.10 Testnet XLM**. At setup, the merchant's pending balance and agent nonce were both zero. The policy expired on November 14 at 15:48:20 UTC. The later 0.03 XLM purchase used nonce 1. [Purchase receipt](../first-app-purchase-2026-11-14/report.md)

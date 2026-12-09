@@ -66,7 +66,10 @@ test('401 redirects before private data and login safely clears tokens on non-JS
   await page.getByLabel('Access token').fill('synthetic-token-only');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(base + '/app');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your terms. Your claim.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merchant console');
+  await page.goto(base + '/login');
+  await page.getByRole('link', { name: 'Open existing console' }).press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merchant console');
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('synthetic-token-only');
   expect(t.seen.filter(r => r.path === '/api/session').map(r => r.body)).toEqual([{ role: 'merchant', token: 'synthetic-token-only' }, { role: 'merchant', token: 'synthetic-token-only' }]);
   t.assertHandled();
@@ -80,8 +83,8 @@ test('owner sees queued and unresolved states with original-identity GET observa
   });
   await page.goto(base + '/app');
   await expect(page.getByText('Queued · not executed', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Run trace unavailable:/)).toBeVisible();
-  await expect(page.getByText(/No accepted quote snapshot returned/)).toBeVisible();
+  await expect(page.getByText('Run history is unavailable on this server.')).toBeVisible();
+  await expect(page.getByText('No accepted quote is available for this run.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save future price' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Final answer', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /pay again|retry payment|buy now/i })).toHaveCount(0);
@@ -246,10 +249,10 @@ test('authenticated trace displays only public untrusted choice commentary and p
     await expect(page.locator('.pc-choice')).toHaveCount(4);
     await expect(page.locator('.pc-choice').nth(0)).toContainText("QuickSignal's brief coverage fits this task.");
     await expect(page.locator('.pc-choice').nth(1)).toContainText('Neither report fits, so I will decline.');
-    await expect(page.locator('.pc-choice').nth(2)).toContainText('Public choice summary unavailable: the model supplied none.');
-    await expect(page.locator('.pc-choice').nth(3)).toContainText('Public choice summary withheld by display rules.');
+    await expect(page.locator('.pc-choice').nth(2)).toContainText('The model supplied no public choice summary.');
+    await expect(page.locator('.pc-choice').nth(3)).toContainText('The public choice summary was withheld.');
     await expect(page.locator('.pc-choice').first()).toContainText('Untrusted model commentary');
-    await expect(page.locator('.pc-choice').first()).toContainText('Commentary is not financial authority or payment evidence.');
+    await expect(page.locator('.pc-choice').first()).toContainText('The accepted quote and verified receipt establish payment terms and outcome.');
     expect(await page.locator('.pc-choice').locator('a,script,b').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await stamp(page); await page.locator('#run').scrollIntoViewIfNeeded();
@@ -344,7 +347,7 @@ test('merchant edits exact integer future metadata and prepares a separate conse
   const price = page.getByLabel('Future price in integer stroops');
   await price.fill('1.5'); await expect(page.getByRole('button', { name: 'Save future price' })).toBeDisabled();
   await price.fill(ceiling); await page.getByRole('button', { name: 'Save future price' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Future offer metadata saved' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Future offer saved' })).toBeVisible();
   expect(t.seen.find(r => r.method === 'PATCH')!.body).toEqual({ priceStroops: ceiling, enabled: true });
   await page.getByRole('button', { name: 'Refresh chain observation' }).click();
   await expect(page.locator('.pc-balance')).toContainText('170141183460469231731687303715884105727 integer stroops');
@@ -352,7 +355,7 @@ test('merchant edits exact integer future metadata and prepares a separate conse
   await page.getByRole('button', { name: 'Prepare claim merchant pending' }).click();
   await expect(page.getByRole('button', { name: 'Review & sign in Freighter' })).toBeDisabled();
   await expect(page.locator('body')).not.toContainText('SYNTHETIC_UNSIGNED_REVIEW_ONLY');
-  await expect(page.getByText(/no merchant report preview/i)).toBeVisible();
+  await expect(page.getByText('Only owners with valid report access can read a purchased report.')).toBeVisible();
   expect(t.seen.filter(r => r.method === 'POST').map(r => r.body)).toEqual([{ kind: 'claim' }]);
   await page.getByRole('checkbox', { name: /I reviewed this action/ }).check();
   await expect(page.getByRole('button', { name: 'Review & sign in Freighter' })).toBeEnabled();

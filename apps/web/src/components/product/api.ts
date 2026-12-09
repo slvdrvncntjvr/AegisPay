@@ -22,7 +22,7 @@ export function safeCode(value: unknown): string { return typeof value === 'stri
 export function errorText(error: unknown): string {
   const code = error instanceof ApiError ? error.code : 'NETWORK_UNAVAILABLE';
   if (code === 'SESSION_EXPIRED') return 'Session expired. Returning to private access…';
-  return `Request unavailable · ${code}. No new payment was requested.`;
+  return `Request unavailable (${code}).`;
 }
 
 // Only same-origin application paths are accepted. No bearer, receipt token or key

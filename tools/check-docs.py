@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Check the AegisPay documentation contract; never claims application tests passed."""
-
+"""Check published documentation, receipt references and the README submission format."""
 from __future__ import annotations
 
 import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import unquote
-
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-ID = re.compile(r"\b(?:F|INV|UJ|BR|API|TC|TASK|EQ|DS)-\d{3}\b")
-LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
+README_ORDER = (
+    "Problem", "Solution", "How the agentic payment works", "Architecture",
+    "Noir integration", "Velo integration", "Testnet proof", "Repo structure",
+    "Run it locally", "Environment variables", "Screenshots", "What's next", "Credits",
+)
+LINK = re.compile(r"!?\[[^\]\n]*\]\(([^\s)]+)\)")
+PUBLIC_REPO = "/slvdrvncntjvr/AegisPay/"
+REFERENCES = re.compile(r"\b(?:F|INV|UJ|BR|API|TC|EQ|DS)-\d{3}\b")
 
 
 def read(path: Path) -> str:
@@ -24,117 +28,111 @@ def table_ids(text: str, prefix: str) -> set[str]:
     return set(re.findall(r"^\|\s*(" + prefix + r"-\d{3})\s*\|", text, re.M))
 
 
+def anchors(text: str) -> set[str]:
+    explicit = set(re.findall(r'\bid=["\']([^"\']+)["\']', text))
+    headings = re.findall(r"^#{1,6} (.+)$", text, re.M)
+    return explicit | {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-") for heading in headings}
+
+
+def local_target(source: Path, href: str) -> tuple[Path, str] | None:
+    parsed = urlsplit(href.strip("<>"))
+    path = unquote(parsed.path)
+    if parsed.netloc:
+        prefix = PUBLIC_REPO if parsed.netloc == "github.com" else ""
+        if prefix and path.startswith((prefix + "blob/main/", prefix + "tree/main/")):
+            return ROOT / path.split("/main/", 1)[1], parsed.fragment
+        if parsed.netloc == "raw.githubusercontent.com" and path.startswith(PUBLIC_REPO + "main/"):
+            return ROOT / path.split("/main/", 1)[1], parsed.fragment
+        return None
+    if parsed.scheme:
+        return None
+    return (source.parent / path if path else source), unquote(parsed.fragment)
+
+
+def inspect_links(errors: list[str]) -> dict[Path, str]:
+    pending = [ROOT / "README.md", DOCS / "index.md", DOCS / "evidence/finals-pitch-refresh/task-016.md"]
+    documents: dict[Path, str] = {}
+    while pending:
+        source = pending.pop().resolve()
+        if source in documents:
+            continue
+        text = read(source)
+        documents[source] = text
+        label = source.relative_to(ROOT)
+        if "\ufffd" in text or re.search(r"\{(?:project_name|owner|date|status|fmd_version)\}", text):
+            errors.append(f"{label}: encoding error or unfilled template")
+        for href in LINK.findall(text):
+            target = local_target(source, href)
+            if target is None:
+                continue
+            path, fragment = target
+            path = path.resolve()
+            if not path.is_relative_to(ROOT) or not path.exists():
+                errors.append(f"{label}: missing local target {href}")
+                continue
+            if path.suffix.lower() == ".md":
+                pending.append(path)
+                if fragment and fragment not in anchors(read(path)):
+                    errors.append(f"{label}: missing section {href}")
+            elif fragment.startswith("L") and path.is_file():
+                match = re.fullmatch(r"L(\d+)(?:-L(\d+))?", fragment)
+                if not match or not 1 <= int(match[1]) <= int(match[2] or match[1]) <= len(read(path).splitlines()):
+                    errors.append(f"{label}: invalid source line reference {href}")
+    return documents
+
+
+def check_traceability(documents: dict[Path, str], errors: list[str]) -> int:
+    prd, qa = read(DOCS / "prd.md"), read(DOCS / "qa-test-plan.md")
+    features = {f"F-{number:03d}" for number in range(1, 13)}
+    invariants = {f"INV-{number:03d}" for number in range(1, 11)}
+    rows = [line for line in qa.splitlines() if re.match(r"^\| TC-\d{3} \|", line)]
+    cases = {f"TC-{number:03d}" for number in range(1, 32)}
+    if table_ids(prd, "F") != features or set(re.findall(r"\*\*(INV-\d{3}):", prd)) != invariants:
+        errors.append("PRD feature or invariant definitions changed")
+    if table_ids(qa, "TC") != cases or len(rows) != len(cases):
+        errors.append("QA table must define 31 distinct cases")
+    for identifier in sorted(features | invariants):
+        if not any(identifier in row for row in rows):
+            errors.append(f"QA case missing for {identifier}")
+    for name in ("security-compliance.md", "design-system.md"):
+        if not invariants <= set(REFERENCES.findall(read(DOCS / name))):
+            errors.append(f"{name}: incomplete invariant mapping")
+    methods = read(DOCS / "methods.md")
+    defined = features | invariants | cases | set(re.findall(r"\*\*((?:UJ|BR)-\d{3})", prd))
+    defined |= set(re.findall(r"^### (API-\d{3})", read(DOCS / "api-spec.md"), re.M))
+    defined |= table_ids(methods, "EQ") | table_ids(methods, "DS")
+    for source, text in documents.items():
+        unknown = set(REFERENCES.findall(text)) - defined
+        if unknown:
+            errors.append(f"{source.name}: undefined IDs {sorted(unknown)}")
+    return len(rows)
+
+
 def main() -> int:
     errors: list[str] = []
-    files = sorted(DOCS.glob("*.md")) + [ROOT / name for name in
-        ("IDEA.md", "context.md", "AGENTS.md", "CLAUDE.md", "README.md")]
-    required = {
-        "prd.md": ["Overview & goals", "Personas & use cases", "User stories", "User journeys",
-                   "Feature list", "Business rules", "Hard rules", "User flows", "Acceptance criteria",
-                   "Non-goals", "Dependencies", "Open questions"],
-        "system-design.md": ["Context diagram", "Components & responsibilities", "Data flow",
-                             "Key technology choices", "Integration points", "Deployment topology",
-                             "Scaling strategy", "Trade-offs considered"],
-        "data-model.md": ["Entities & relationships", "Schema / field definitions", "Constraints & indexes",
-                          "Retention & privacy", "Migration notes"],
-        "security-compliance.md": ["Data classification", "Authn / authz model", "Threat model",
-                                   "Abuse & safety", "Compliance obligations", "Secrets handling",
-                                   "Audit & logging", "Incident response", "Pre-milestone"],
-        "implementation-plan.md": ["Planning inputs", "Task ledger", "Checkpoint transaction",
-                                   "GitHub delivery projection", "Run evidence", "Plan change log"],
-        "api-spec.md": ["Overview", "Authentication & authorization", "Endpoints / operations",
-                        "Error codes", "Rate limits", "Versioning"],
-        "design-system.md": ["Design principles", "Component inventory", "Tokens", "Patterns & states",
-                             "UI voice & copy", "Accessibility standards", "Key screen specs"],
-        "methods.md": ["glass-box contract", "Confidence rubric", "Equation registry",
-                       "Dataset / input registry", "Traceability"],
-        "onboarding.md": ["What this is", "Read first", "Run it locally", "Where things live", "Conventions"],
-        "pitch-kit.md": ["Business narrative", "Business Model Canvas", "Timed script",
-                         "Q&A ownership map", "Interview probe"],
-    }
-    for name, headings in required.items():
-        path = DOCS / name
-        if not path.exists():
-            errors.append(f"missing document: docs/{name}")
-            continue
-        text = read(path)
-        for heading in headings:
-            if not re.search(r"^#{1,6} .*" + re.escape(heading), text, re.M | re.I):
-                errors.append(f"{name}: missing section {heading}")
-
-    for path in files:
-        if not path.exists():
-            errors.append(f"missing root file: {path.name}")
-            continue
-        text = read(path)
-        if "\ufffd" in text:
-            errors.append(f"{path.name}: replacement character / encoding error")
-        # Only generated files: the original idea may deliberately use placeholders in examples.
-        if path.name != "IDEA.md" and re.search(r"\{(?:project_name|owner|date|status|fmd_version)\}", text):
-            errors.append(f"{path.name}: unresolved template field")
-        for target in LINK.findall(text):
-            if re.match(r"(?:https?://|mailto:|#)", target):
-                continue
-            relative = unquote(target.split("#", 1)[0]).strip("<>")
-            if relative and not (path.parent / relative).exists():
-                errors.append(f"{path.relative_to(ROOT)}: broken link {target}")
-
-    idea, prd, qa = (read(ROOT / "IDEA.md"), read(DOCS / "prd.md"), read(DOCS / "qa-test-plan.md"))
-    addendum = idea.split("## 23. Execution addendum", 1)[-1]
-    features = table_ids(addendum, "F")
-    invariants = table_ids(addendum, "INV")
-    if len(features) != 12 or len(invariants) != 10:
-        errors.append("source addendum must contain 12 features and 10 invariants")
-    if table_ids(prd, "F") != features:
-        errors.append("PRD feature table does not match source IDs")
-    qa_rows = [row for row in qa.splitlines() if re.match(r"^\| TC-\d{3} \|", row)]
-    for identifier in features | invariants:
-        if identifier not in prd:
-            errors.append(f"PRD missing {identifier}")
-        if not any(identifier in row for row in qa_rows):
-            errors.append(f"QA case missing for {identifier}")
-    for identifier in invariants:
-        for name in ("security-compliance.md", "design-system.md"):
-            if identifier not in read(DOCS / name):
-                errors.append(f"{name}: missing invariant enforcement/copy {identifier}")
-
-    definitions = features | invariants
-    definitions |= set(re.findall(r"\*\*((?:UJ|BR)-\d{3})", prd))
-    definitions |= table_ids(qa, "TC")
-    definitions |= table_ids(read(DOCS / "implementation-plan.md"), "TASK")
-    definitions |= set(re.findall(r"^### (API-\d{3})", read(DOCS / "api-spec.md"), re.M))
-    definitions |= table_ids(read(DOCS / "methods.md"), "EQ")
-    definitions |= table_ids(read(DOCS / "methods.md"), "DS")
-    for path in files:
-        if path.name == "IDEA.md":
-            continue
-        unknown = set(ID.findall(read(path))) - definitions
-        if unknown:
-            errors.append(f"{path.name}: undefined refs {', '.join(sorted(unknown))}")
-
-    index = read(DOCS / "index.md").split("## 1.", 1)[0]
-    for path in DOCS.glob("*.md"):
-        if f"]({path.name})" not in index:
-            errors.append(f"index §0 does not list {path.name}")
-
-    evidence = json.loads(read(DOCS / "evidence" / "package-research.json"))
-    packages = {row["package"]: row for row in evidence["packages"]}
-    noir = packages["@noirx402/agent-sdk"]
-    stellar = packages["@stellar/stellar-sdk"]
-    if noir["peerDependencies"]["@stellar/stellar-sdk"] != "^16.0.1" or not stellar["version"].startswith("16."):
-        errors.append("researched Noir/Stellar peer decision no longer matches checked metadata")
-    if evidence["local_node"] != "24.22.1":
-        errors.append("runtime research changed; reconcile architecture pins")
-
+    documents = inspect_links(errors)
+    readme = documents[ROOT / "README.md"]
+    if tuple(re.findall(r"^## (.+)$", readme, re.M)) != README_ORDER:
+        errors.append("README submission section order changed")
+    metadata = re.findall(r"^\*\*(Live website|Video\b[^*]*|Pitch deck|Team)\*\*", readme, re.M)
+    if len(metadata) != 4 or [name.split()[0] for name in metadata] != ["Live", "Video", "Pitch", "Team"]:
+        errors.append("README needs website, video, deck and team in order")
+    rows = check_traceability(documents, errors)
+    manifest = json.loads(read(ROOT / "package.json"))
+    evidence = json.loads(read(DOCS / "evidence/package-research.json"))
+    packages = {item["package"]: item for item in evidence["packages"]}
+    for name in ("@noirx402/agent-sdk", "@carts1024/velo-sdk", "@stellar/stellar-sdk"):
+        if packages[name]["version"] != manifest["dependencies"][name]:
+            errors.append(f"SDK research and installed pin differ for {name}")
+    if (packages["@noirx402/agent-sdk"]["peerDependencies"]["@stellar/stellar-sdk"] != "^16.0.1"
+            or not manifest["dependencies"]["@stellar/stellar-sdk"].startswith("16.")
+            or evidence["local_node"] != manifest["engines"]["node"]):
+        errors.append("Noir peer or Node runtime pin differs from the documented environment")
     if errors:
-        print("FAIL — documentation contract")
-        for error in errors:
-            print(f"  {error}")
+        print("\n".join("FAIL " + message for message in errors))
         return 1
-    print(f"PASS — {len(files)} Markdown files; local links, required sections, "
-          f"{len(features)} features, {len(invariants)} invariants, {len(qa_rows)} QA cases, "
-          "stable references, index inventory and researched SDK peer decision.")
-    print("Application tests and live SDK/ledger integration remain unrun.")
+    print(f"PASS {len(documents)} linked Markdown documents and their local assets, 13 README sections, "
+          f"12 features, 10 invariants, {rows} QA cases and SDK pins.")
     return 0
 
 

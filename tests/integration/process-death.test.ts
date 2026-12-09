@@ -14,9 +14,8 @@ describe('TASK-017 / TC-007/012/019/029 actual OS death and fresh-process recove
   const evidence: Record<string, unknown>[] = [];
   afterAll(async () => {
     if (process.env.AEGISPAY_PROCESS_DEATH_EVIDENCE !== '1') return;
-    // Fixed task-local destination. No DB URL, envelope, key or live proof.
-    await mkdir('docs/evidence/finals-process-recovery', { recursive: true });
-    await writeFile('docs/evidence/finals-process-recovery/synthetic-process-assertions.json', JSON.stringify({
+    await mkdir('test-results/process-recovery', { recursive: true });
+    await writeFile('test-results/process-recovery/synthetic-process-assertions.json', JSON.stringify({
       format: 'aegispay-synthetic-process-death/1', synthetic: true, generatedAt: new Date().toISOString(),
       platform: process.platform, node: process.version, quoteTtlMs: 120000,
       acceleration: 'After proven OS exit and durable active lease, isolated-schema CAS expires only the exact killed owner lease; production 120-second lease unchanged.',
