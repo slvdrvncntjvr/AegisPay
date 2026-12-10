@@ -4,9 +4,9 @@
 
 The redesigned application passed its production build, 35 browser tests, 128 unit tests, 50 offline SDK tests and 156 PostgreSQL 17.11 integration tests. A separate browser run exercised sign-in, role-scoped data, an HttpOnly session cookie and logout with each role against a disposable local database schema. The public-only package forwarded sign-in to the account host, returned 404 for private routes and served the recorded video in byte ranges.
 
-Chromium checks covered widths from 360 to 1920 pixels. Across 18 desktop and phone scans, axe reported zero automated A or AA violations. The same views fit at 200% text size. Keyboard, reduced-motion and no-script tests covered access to the dated purchase and the separate contract evidence. [Browser tests](../tests/e2e/public-proof.spec.ts) · [Console tests](../tests/e2e/authenticated-console.spec.ts)
+Chromium checks covered widths from 360 to 1920 pixels. Across 18 desktop and phone scans, axe reported zero automated A or AA violations. The same views fit at 200% text size. Each of the 12 shareable combinations of scenario and transaction step opened with the requested detail in both production builds with JavaScript disabled. [Browser tests](../tests/e2e/public-proof.spec.ts) · [Console tests](../tests/e2e/authenticated-console.spec.ts)
 
-Across three cold homepage loads per profile, median largest contentful paint was 168 ms on desktop loopback and 944 ms on a phone profile with 4× CPU throttling, 1.6 Mbps down and 150 ms latency. Median cumulative layout shift was 0 and 0.00034 respectively. The longest sampled interaction was 56 ms. Field INP and production-user percentiles were outside this local measurement.
+Across three cold homepage loads per profile, median largest contentful paint was 176 ms on desktop loopback and 1.02 s on a phone profile with 4× CPU throttling, 1.6 Mbps down and 150 ms latency. Median cumulative layout shift was 0 and 0.00034 respectively. The longest sampled interaction was 56 ms. Field INP and production-user percentiles were outside this local measurement.
 
 ## Recorded Testnet release
 

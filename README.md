@@ -39,7 +39,7 @@ flowchart LR
   S -->|Envelope, invocation and event| R
 ```
 
-The public viewer pairs the QuickSignal receipt with the quoted offers, the time-limited report access and the separate merchant payout. A second record explains the earlier contract integration. The authenticated console reads the owner's runs, receipts and policy, or the merchant's offers and claims. [Architecture](docs/system-design.md) · [HTTP API](docs/api-spec.md)
+The public viewer pairs the QuickSignal receipt with the available report prices, the time-limited access and the separate merchant payout. A second record explains the earlier contract integration. The authenticated console reads the owner's runs, receipts and policy, or the merchant's offers and claims. [Architecture](docs/system-design.md) · [HTTP API](docs/api-spec.md)
 
 ## Noir integration
 

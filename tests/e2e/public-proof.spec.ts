@@ -10,6 +10,9 @@ test('recorded proof exposes real amounts and refuses before submission without 
   page.on('request', request => { if (!['GET', 'HEAD'].includes(request.method())) mutations.push(request.url()); });
   await page.goto(base);
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  const offers = page.getByLabel('Report offers at the time of the purchase');
+  await expect(offers.locator('div').filter({ hasText: 'QuickSignal' })).toContainText('accepted quote');
+  await expect(offers.locator('div').filter({ hasText: 'DeepTrace' })).toContainText('catalog price');
   await page.getByRole('link', { name: 'Contract integration', exact: true }).click();
   await expect(page.locator('.amount')).toContainText('0.03');
   await expect(page.locator('.cap-label')).toContainText('0.10 XLM');
@@ -89,6 +92,10 @@ test('receipt and recovery details work with JavaScript disabled', async ({ brow
     await expect(page.locator('#recovery-detail')).toBeVisible();
     await page.getByText('Read all transaction steps', { exact: true }).click();
     await expect(page.locator('.static-steps')).toContainText('Keep the original purchase intent');
+    await page.goto(base + '/?proof=refusal&boundary=velo#proof');
+    await expect(page.locator('#boundary-detail h3')).toHaveText('Velo received no submission');
+    await expect(page.locator('#boundary-detail p')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Over-cap refusal' })).toHaveAttribute('aria-selected', 'true');
   } finally { await context.close(); }
 });
 
@@ -189,7 +196,7 @@ test('sign-in gives visitors a public path to the dated purchase and separate cl
   await expect(purchase).toContainText('15-minute access window');
   await expect(purchase).toContainText('ledger 5,729,654');
   await expect(purchase).toContainText('0.03 Testnet XLM');
-  await expect(purchase).toContainText('future quotes to 0.04 XLM');
+  await expect(purchase).toContainText('raised its price to 0.04 XLM for future quotes');
   await expect(purchase.getByRole('link', { name: 'Purchase verification' })).toHaveAttribute('href', proof.githubRepo + '/blob/main/docs/evidence/first-app-purchase-2026-11-14/report.md');
   await expect(purchase.getByRole('link', { name: 'Merchant claim verification' })).toHaveAttribute('href', proof.githubRepo + '/blob/main/docs/evidence/merchant-claim-2026-11-14/report.md');
   expect(requests).toEqual([]);

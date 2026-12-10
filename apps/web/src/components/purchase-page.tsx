@@ -1,4 +1,5 @@
-import { ProofConsole, type ProofPath } from '../app/console';
+import { ProofConsole } from '../app/console';
+import { defaultProofStep, type ProofPath } from '../lib/proof-navigation';
 import { PUBLIC_PROOF } from '../lib/public-proof';
 import { SiteFooter, SiteHeader } from './site-chrome';
 import { Icon, Mark } from './visual';
@@ -23,7 +24,7 @@ function PurchaseReceipt() {
   </article>;
 }
 
-export function PurchasePage({ initialPath = 'authorization' }: { initialPath?: ProofPath }) {
+export function PurchasePage({ initialPath = 'authorization', initialStep = defaultProofStep(initialPath) }: { initialPath?: ProofPath; initialStep?: number }) {
   return <>
     <SiteHeader page="home" />
     <main id="main" className="wrap" tabIndex={-1}>
@@ -45,11 +46,11 @@ export function PurchasePage({ initialPath = 'authorization' }: { initialPath?: 
           <p className="eyebrow"><time dateTime="2026-11-14">14 November 2026</time> · Application purchase</p>
           <h2 id="use-case-title">The QuickSignal purchase</h2>
           <p>Gemini needed a report on a fictional parser dependency. Its owner had funded 0.10 Testnet XLM and set the same limit per payment.</p>
-          <dl className="quoted-offers" aria-label="Quotes for this purchase in Testnet XLM">
-            <div><dt>QuickSignal <small>Basic report · purchased</small></dt><dd>0.03 XLM</dd></div>
-            <div><dt>DeepTrace <small>Extended report · not purchased</small></dt><dd>0.12 XLM</dd></div>
+          <dl className="purchase-offers" aria-label="Report offers at the time of the purchase">
+            <div><dt>QuickSignal <small>Basic report · accepted quote</small></dt><dd>0.03 XLM</dd></div>
+            <div><dt>DeepTrace <small>Extended report · catalog price</small></dt><dd>0.12 XLM</dd></div>
           </dl>
-          <p className="price-note">The merchant later changed future quotes to 0.04 XLM. This receipt keeps the original price.</p>
+          <p className="price-note">Gemini purchased only QuickSignal. The merchant later raised its price to 0.04 XLM for future quotes.</p>
         </div>
         <div className="settlement">
           <h3 id="principles-title">From quote to payout</h3>
@@ -60,7 +61,7 @@ export function PurchasePage({ initialPath = 'authorization' }: { initialPath?: 
           </ol>
         </div>
       </section>
-      <ProofConsole initialPath={initialPath} />
+      <ProofConsole initialPath={initialPath} initialStep={initialStep} />
     </main>
     <SiteFooter />
   </>;

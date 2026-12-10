@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { PUBLIC_PROOF as proof } from '../lib/public-proof';
+import { defaultProofStep, proofBoundaries, type ProofPath } from '../lib/proof-navigation';
 import { Icon } from '../components/visual';
 import './proof.css';
 
-export type ProofPath = 'authorization' | 'refusal' | 'recovery';
 const paths = [ ['authorization', 'Authorization'], ['refusal', 'Over-cap refusal'], ['recovery', 'Recovery rule'] ] as const;
 const steps = [
   { name: 'Intent', icon: 'intent', title: 'A configured 0.03 XLM request', description: 'The 7 November integration requested 0.03 Testnet XLM from the configured escrow. Gemini made its application purchase a week later.' },
@@ -28,10 +28,10 @@ const recoverySteps = [
 const money = (value: string) => (Number(value) / 10_000_000).toFixed(2);
 const sourceEvidence = proof.githubRepo + '/blob/main/' + proof.evidencePath;
 
-export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
+export function ProofConsole({ initialPath, initialStep }: { initialPath: ProofPath; initialStep: number }) {
   const [selectedPath, setPath] = useState<ProofPath | null>(null);
   const path = selectedPath ?? initialPath;
-  const [step, setStep] = useState(initialPath === 'refusal' ? 1 : 3);
+  const [step, setStep] = useState(initialStep);
   const [highlight, setHighlight] = useState(0);
   const tabs = useRef<(HTMLAnchorElement | null)[]>([]);
   const denied = path === 'refusal';
@@ -46,14 +46,14 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
       const params = new URLSearchParams(window.location.search);
       const savedPath = params.get('proof');
       const next = savedPath === 'refusal' || savedPath === 'recovery' || savedPath === 'authorization' ? savedPath : initialPath;
-      const boundary = steps.findIndex(item => item.name.toLowerCase() === params.get('boundary'));
+      const boundary = proofBoundaries.findIndex(id => id === params.get('boundary'));
       setPath(next);
-      setStep(boundary >= 0 ? boundary : next === 'refusal' ? 1 : 3);
+      setStep(boundary >= 0 ? boundary : savedPath === null ? initialStep : defaultProofStep(next));
     }
     restore();
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, [initialPath]);
+  }, [initialPath, initialStep]);
   useEffect(() => {
     if (path !== 'authorization') return;
     function openLinkedReceipt() {
@@ -69,13 +69,13 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
     const url = new URL(window.location.href);
     url.pathname = '/';
     url.searchParams.set('proof', next);
-    url.searchParams.set('boundary', (steps[boundary] ?? steps[3]).name.toLowerCase());
+    url.searchParams.set('boundary', proofBoundaries[boundary] ?? 'evidence');
     url.hash = 'proof';
     if (changePath && next !== path) window.history.pushState(null, '', url);
     else window.history.replaceState(null, '', url);
   }
   function select(next: ProofPath) {
-    const boundary = next === 'refusal' ? 1 : 3;
+    const boundary = defaultProofStep(next);
     setPath(next); setStep(boundary); setHighlight(n => n + 1);
     saveSelection(next, boundary, true);
   }
