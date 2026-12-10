@@ -270,6 +270,36 @@ test('saved receipt anchors resolve to the selected historical record', async ({
   await expect(page.locator('details#receipt')).toHaveCount(0);
 });
 
+test('sign-in accepts the first role and token after a slow script load', async ({ page }) => {
+  let startScripts!: () => void;
+  const scriptsReady = new Promise<void>(resolve => { startScripts = resolve; });
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async route => {
+    await scriptsReady;
+    await route.continue();
+  });
+  const role = page.getByRole('combobox', { name: 'Role', exact: true });
+  const token = page.getByLabel('Access token');
+  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+  try {
+    await page.goto(base + '/login', { waitUntil: 'commit' });
+    await expect(role).toBeDisabled();
+    await expect(token).toBeDisabled();
+    await expect(submit).toBeDisabled();
+  } finally {
+    startScripts();
+  }
+  await expect(role).toBeEnabled();
+  await expect(token).toBeEnabled();
+  await expect(submit).toBeEnabled();
+  await page.route('**/api/session', route => route.fulfill({ status: 401, json: {} }));
+  await role.selectOption('merchant');
+  await token.fill('synthetic-sign-in-check');
+  const request = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/api/session');
+  await submit.click();
+  expect((await request).postDataJSON()).toEqual({ role: 'merchant', token: 'synthetic-sign-in-check' });
+  await expect(token).toBeFocused();
+});
+
 test('private access preserves request contract and navigates to authenticated product console', async ({ page }) => {
   let accepted = false;
   const submitted: unknown[] = [];

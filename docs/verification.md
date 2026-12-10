@@ -2,7 +2,9 @@
 
 ## Spending-limit and receipt redesign
 
-The redesigned application passed its production build, 35 browser tests, 128 unit tests, 50 offline SDK tests and 156 PostgreSQL 17.11 integration tests. A separate browser run exercised sign-in, role-scoped data, an HttpOnly session cookie and logout with each role against a disposable local database schema. The public-only package forwarded sign-in to the account host, returned 404 for private routes and served the recorded video in byte ranges.
+The December 11 demo rehearsal passed the production build, 36 browser tests, 128 unit tests, 50 offline SDK tests and 156 PostgreSQL 17.11 integration tests. One browser test holds the sign-in scripts while the page loads. The form waits until it can accept input, then submits the first role and token entered. The public viewer forwards sign-in to the account host, returns 404 for private routes and serves the recording in byte ranges.
+
+On the hosted account site, the owner opened the receipt for the 0.03 Testnet XLM purchase and the merchant saw the separately confirmed payout. Both roles navigated their workspaces on desktop and phone and signed out. Each session then returned 401. The original report access window has expired. The receipt and public recording remain available for the demo. [Purchase record](https://aegispay-live.vercel.app/#use-case) · [Recording](https://aegispay-live.vercel.app/watch)
 
 Chromium checks covered widths from 360 to 1920 pixels. Across 18 desktop and phone scans, axe reported zero automated A or AA violations. The same views fit at 200% text size. Each of the 12 shareable combinations of scenario and transaction step opened with the requested detail in both production builds with JavaScript disabled. [Browser tests](../tests/e2e/public-proof.spec.ts) · [Console tests](../tests/e2e/authenticated-console.spec.ts)
 

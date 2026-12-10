@@ -59,13 +59,13 @@ export default function LoginPage() {
       <p className="eyebrow">Private workspace · Stellar Testnet</p>
       <h1 id="login-title">Sign in</h1>
       <p id="token-hint">Use the access token issued for your role.</p>
-      <form onSubmit={signIn} aria-busy={busy}>
-        <label>Role<select disabled={busy} value={role} aria-describedby="role-hint" onChange={e => {
+      <form onSubmit={signIn} aria-busy={busy || !ready}>
+        <label>Role<select disabled={busy || !ready} value={role} aria-describedby="role-hint" onChange={e => {
           setRole(e.target.value); setToken(''); setMessage(''); setInvalid(false);
         }}><option value="owner">Owner</option><option value="merchant">Merchant</option></select></label>
         <p id="role-hint">{role === 'owner' ? 'Manage your agent’s spending policy and purchases.' : 'Update report prices and collect verified payments.'}</p>
         <label>Access token<input ref={tokenField} type="password" autoComplete="current-password" aria-describedby="token-hint login-message"
-          aria-invalid={invalid || undefined} disabled={busy} maxLength={512} required value={token} onChange={e => {
+          aria-invalid={invalid || undefined} disabled={busy || !ready} maxLength={512} required value={token} onChange={e => {
             setToken(e.target.value); setInvalid(false); setMessage('');
           }} /></label>
         <button className="button primary" disabled={busy || !ready} type="submit">{busy ? 'Signing in…' : 'Sign in'}<Icon name="arrow" /></button>
