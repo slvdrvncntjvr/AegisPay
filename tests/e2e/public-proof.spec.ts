@@ -61,6 +61,32 @@ test('tabs support keyboard navigation and recovery never offers another payment
   await expect(page.locator('.record-label')).toContainText('Recorded Testnet');
 });
 
+test('evidence links return the selected record before client scripts load', async ({ page }) => {
+  const mutations: string[] = [];
+  page.on('request', request => { if (!['GET', 'HEAD'].includes(request.method())) mutations.push(request.url()); });
+  const scripts = /\.js(?:\?|$)/;
+  await page.route(scripts, route => route.abort());
+  await page.goto(base);
+  await page.getByRole('tab', { name: 'Authorization', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  const refusal = page.getByRole('tab', { name: 'Over-cap refusal' });
+  await expect(refusal).toBeFocused();
+  await refusal.press('Enter');
+  await expect(refusal).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: 'Inspect simulation evidence' })).toBeVisible();
+  await expect(page.locator('details#receipt')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Recovery rule' }).click();
+  await expect(page.locator('#receipt')).toContainText('Checking an unresolved payment');
+  await expect(page.getByRole('heading', { name: 'The QuickSignal purchase' })).toBeAttached();
+  await page.getByRole('tab', { name: 'Authorization', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Inspect full receipt', exact: true })).toBeVisible();
+  await page.unroute(scripts);
+  await page.goto(base + '/?proof=refusal&boundary=velo#proof');
+  await expect(refusal).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Inspect Velo boundary' })).toHaveAttribute('aria-pressed', 'true');
+  expect(mutations).toEqual([]);
+});
+
 test('receipt opens from its action, maps hashes independently and announces clipboard results', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 320, height: 740 });

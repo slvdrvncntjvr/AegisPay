@@ -4,7 +4,7 @@ The public viewer opens with Gemini's November 14 QuickSignal purchase. The sign
 
 ## Public evidence
 
-The purchase record shows the two quoted offers, the 0.03 XLM authorization, the 15-minute report window and the separate merchant payout. The November 7 integration has its own date and receipt. Its three views cover the successful authorization, an unsigned over-cap simulation and the rule for handling an uncertain submission. The recording has native playback controls and English open captions. [Viewer source](../apps/web/src/app/page.tsx) · [Interactive integration](../apps/web/src/app/console.tsx)
+The purchase record shows the two quoted offers, the 0.03 XLM authorization, the 15-minute report window and the separate merchant payout. The November 7 integration has its own date and receipt. Each evidence tab links to its own record, including the unsigned over-cap simulation and the recovery rule. The recording has native playback controls, selectable English captions and a chapter transcript. [Viewer source](../apps/web/src/components/purchase-page.tsx) · [Interactive integration](../apps/web/src/app/console.tsx)
 
 ## Type, color and layout
 

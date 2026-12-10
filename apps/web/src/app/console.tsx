@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { PUBLIC_PROOF as proof } from '../lib/public-proof';
 import { Icon } from '../components/visual';
 
-type Path = 'authorization' | 'refusal' | 'recovery';
+export type ProofPath = 'authorization' | 'refusal' | 'recovery';
 const paths = [ ['authorization', 'Authorization'], ['refusal', 'Over-cap refusal'], ['recovery', 'Recovery rule'] ] as const;
 const steps = [
   { name: 'Intent', icon: 'intent', title: 'A configured 0.03 XLM request', description: 'The 7 November integration requested 0.03 Testnet XLM from the configured escrow. Gemini made its application purchase a week later.' },
@@ -27,12 +27,13 @@ const recoverySteps = [
 const money = (value: string) => (Number(value) / 10_000_000).toFixed(2);
 const sourceEvidence = proof.githubRepo + '/blob/main/' + proof.evidencePath;
 
-export function ProofConsole() {
-  const [path, setPath] = useState<Path>('authorization');
-  const [step, setStep] = useState(3);
+export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
+  const [selectedPath, setPath] = useState<ProofPath | null>(null);
+  const path = selectedPath ?? initialPath;
+  const [step, setStep] = useState(initialPath === 'refusal' ? 1 : 3);
   const [highlight, setHighlight] = useState(0);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabs = useRef<(HTMLAnchorElement | null)[]>([]);
   const denied = path === 'refusal';
   const recovery = path === 'recovery';
   const descriptions = denied ? refusalSteps : recovery ? recoverySteps : steps;
@@ -41,7 +42,7 @@ export function ProofConsole() {
     function restore() {
       const params = new URLSearchParams(window.location.search);
       const savedPath = params.get('proof');
-      const next: Path = savedPath === 'refusal' || savedPath === 'recovery' ? savedPath : 'authorization';
+      const next = savedPath === 'refusal' || savedPath === 'recovery' || savedPath === 'authorization' ? savedPath : initialPath;
       const boundary = steps.findIndex(item => item.name.toLowerCase() === params.get('boundary'));
       setPath(next);
       setStep(boundary >= 0 ? boundary : next === 'refusal' ? 1 : 3);
@@ -49,7 +50,7 @@ export function ProofConsole() {
     restore();
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, []);
+  }, [initialPath]);
   useEffect(() => {
     if (path !== 'authorization') return;
     function openLinkedReceipt() {
@@ -61,23 +62,25 @@ export function ProofConsole() {
     window.addEventListener('hashchange', openLinkedReceipt);
     return () => window.removeEventListener('hashchange', openLinkedReceipt);
   }, [path]);
-  function saveSelection(next: Path, boundary: number) {
+  function saveSelection(next: ProofPath, boundary: number) {
     const url = new URL(window.location.href);
+    url.pathname = '/';
     url.searchParams.set('proof', next);
     url.searchParams.set('boundary', (steps[boundary] ?? steps[3]).name.toLowerCase());
     window.history.replaceState(null, '', url);
   }
-  function select(next: Path) {
+  function select(next: ProofPath) {
     const boundary = next === 'refusal' ? 1 : 3;
     setPath(next); setStep(boundary); setHighlight(n => n + 1);
     saveSelection(next, boundary);
   }
-  function tabKeys(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+  function tabKeys(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     let next: number;
     if (event.key === 'ArrowRight') next = (index + 1) % paths.length;
     else if (event.key === 'ArrowLeft') next = (index + paths.length - 1) % paths.length;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = paths.length - 1;
+    else if (event.key === ' ') next = index;
     else return;
     event.preventDefault(); select((paths[next] ?? paths[0])[0]); tabs.current[next]?.focus();
   }
@@ -94,7 +97,17 @@ export function ProofConsole() {
       </div>
     </div>
     <div className={`instrument ${denied ? 'is-refused' : ''} ${recovery ? 'is-recovery' : ''}`}>
-      <div className="instrument-toolbar"><div className="path-tabs" role="tablist" aria-label="Evidence paths">{paths.map(([id, label], index) => <button key={id} ref={el => { tabs.current[index] = el; }} id={`tab-${id}`} aria-controls="evidence-panel" type="button" role="tab" aria-selected={path === id} tabIndex={path === id ? 0 : -1} onKeyDown={event => tabKeys(event, index)} onClick={() => select(id)}>{label}</button>)}</div><span className="inspection-label">Read-only inspection<Icon name="shield" /></span></div>
+      <div className="instrument-toolbar">
+        <div className="path-tabs" role="tablist" aria-label="Evidence paths">{paths.map(([id, label], index) =>
+          <a key={id} ref={el => { tabs.current[index] = el; }} id={`tab-${id}`} href={`/?proof=${id}#proof`}
+            aria-controls="evidence-panel" role="tab" aria-selected={path === id} tabIndex={selectedPath === null || path === id ? 0 : -1}
+            onKeyDown={event => tabKeys(event, index)} onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault(); select(id);
+            }}>{label}</a>)}
+        </div>
+        <span className="inspection-label">Read-only inspection<Icon name="shield" /></span>
+      </div>
       <div id="evidence-panel" role="tabpanel" aria-labelledby={`tab-${path}`} className="instrument-body" tabIndex={0}>
         <div className="trace-surface">
           <div className="trace-caption"><span>{recovery ? 'Illustrative recovery rule · not executed' : denied ? '7 November · unsigned contract simulation' : '7 November · configured payment'}</span><span className="trace-network">Stellar Testnet</span></div>
