@@ -5,10 +5,18 @@ import { Identifier, SectionTitle, Status } from './primitives';
 import { ResourceIdentity, resourceName } from './resource-presentation';
 
 export function AuditPanel({ attempts }: { attempts: Attempt[] }) {
-  return <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit"><SectionTitle title="Payment history" detail="Open a verified receipt to see its amount, resource and original access window." />
-    <p className="pc-section-note">For an unresolved payment, check the saved operation. Its budget stays reserved and report access stays locked.</p>
-    {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : <p className="pc-empty">No payment attempts have been saved for this account.</p>}
-  </section>;
+  return (
+    <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit">
+      <SectionTitle title="Payment history" detail="Check saved payment operations and open verified receipts." />
+      {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : (
+        <div className="pc-empty">
+          <strong>No payment attempts yet</strong>
+          <p>When a task attempts a purchase, its saved operation and any verified receipt will appear here.</p>
+          <a href="#run">Go to tasks and runs</a>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function AttemptRow({ initial }: { initial: Attempt }) {
@@ -50,9 +58,14 @@ function AttemptRow({ initial }: { initial: Attempt }) {
     {a.status === 'authorized' && !a.receiptId && <p className="pc-notice">Receipt identity has not been observed. Observe the saved operation to check entitlement.</p>}
     {error && <p className="pc-error" role="alert">{error}</p>}
     {receipt && <div className="pc-receipt"><div className="pc-row"><h3>Resource-scoped receipt</h3><span className="pc-caption">{receipt.fixtureVersion}</span></div><p>{resourceName(receipt.resourceKey)}</p><ResourceIdentity resourceKey={receipt.resourceKey} /><p>Original access deadline · {time(receipt.validUntil)}.</p>
-      <p><strong>Authorized amount: {amount(receipt.evidence.amountStroops)}</strong> <code>{String(receipt.evidence.amountStroops ?? 'Unavailable')} stroops</code></p>
-      <p>Actual fee: {amount(receipt.evidence.actualFeeStroops)} · provenance: {String(receipt.evidence.feeProvenance ?? 'unavailable')}</p>
-      <div className="pc-id-grid">{[['innerHash','Verified inner hash'],['outerHash','Verified outer hash'],['observedEventTxHash','Observed event transaction hash'],['noirEventId','Noir event ID'],['ledgerSequence','Ledger'],['nonce','Authorization nonce'],['merchantAddress','Receipt merchant'],['assetContractId','Receipt asset'],['evidenceDigest','Evidence digest']].map(([field,label]) => <Identifier key={field} label={label!} value={typeof receipt.evidence[field!] === 'string' ? receipt.evidence[field!] as string : null} />)}</div>
+      <dl className="pc-policy-facts">
+        <div><dt>Authorized amount</dt><dd><strong className="pc-amount">{amount(receipt.evidence.amountStroops)}</strong><br /><code>{String(receipt.evidence.amountStroops ?? 'Unavailable')} stroops</code></dd></div>
+        <div><dt>Actual fee</dt><dd><span className="pc-amount">{amount(receipt.evidence.actualFeeStroops)}</span><br /><span className="pc-caption">{String(receipt.evidence.feeProvenance ?? 'unavailable')}</span></dd></div>
+      </dl>
+      <details>
+        <summary>Verified transaction evidence</summary>
+        <div className="pc-id-grid">{[['innerHash','Verified inner hash'],['outerHash','Verified outer hash'],['observedEventTxHash','Observed event transaction hash'],['noirEventId','Noir event ID'],['ledgerSequence','Ledger'],['nonce','Authorization nonce'],['merchantAddress','Receipt merchant'],['assetContractId','Receipt asset'],['evidenceDigest','Evidence digest']].map(([field,label]) => <Identifier key={field} label={label!} value={typeof receipt.evidence[field!] === 'string' ? receipt.evidence[field!] as string : null} />)}</div>
+      </details>
       <button className="pc-button pc-primary" disabled={busy || Date.parse(receipt.validUntil) <= Date.now()} onClick={() => { void action('resource'); }}>Read entitled report</button>
       {Date.parse(receipt.validUntil) <= Date.now() && <p className="pc-notice">Report access has expired. The original receipt is still available.</p>}
       {report && <div className="pc-report"><h3>{report.report.title}</h3><p>{report.report.label}</p><ul>{report.report.findings.map((finding, i) => <li key={i}>{String(finding)}</li>)}</ul></div>}

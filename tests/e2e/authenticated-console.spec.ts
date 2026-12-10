@@ -39,7 +39,7 @@ async function ownerTransport(page: Page, extra: (route: Route, path: string) =>
   });
 }
 async function stamp(page: Page) {
-  await page.evaluate(() => { const badge = document.createElement('div'); badge.textContent = 'BROWSER TEST TRANSPORT · SYNTHETIC FIXTURES · NO LIVE PURCHASE'; badge.style.cssText = 'background:#763722;color:white;padding:8px 12px;font:bold 10px/1.5 Arial;text-align:center;pointer-events:none'; document.body.prepend(badge); });
+  await page.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const badge = document.createElement('div'); badge.textContent = 'BROWSER TEST TRANSPORT · SYNTHETIC FIXTURES · NO LIVE PURCHASE'; badge.style.cssText = 'background:#763722;color:white;padding:8px 12px;font:bold 10px/1.5 Arial;text-align:center;pointer-events:none'; document.body.prepend(badge); });
 }
 
 test('401 redirects before private data and login safely clears tokens on non-JSON and successful responses', async ({ page }) => {
@@ -55,8 +55,8 @@ test('401 redirects before private data and login safely clears tokens on non-JS
   });
   const html = await page.goto(base + '/app');
   expect(await html!.text()).not.toContain('SYNTHETIC_PRIVATE_OWNER_TASK');
-  await expect(page).toHaveURL(/\/login\?expired=1$/);
-  await expect(page.locator('.login-error')).toContainText('session expired');
+  await expect(page).toHaveURL(/\/login\?required=1$/);
+  await expect(page.getByLabel('Access token')).toBeVisible();
   await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('merchant');
   await page.getByLabel('Access token').fill('synthetic-token-only');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -247,6 +247,9 @@ test('authenticated trace displays only public untrusted choice commentary and p
   for (const [width, height] of [[1280, 900], [390, 844]] as const) {
     await page.setViewportSize({ width, height }); await page.goto(base + '/app');
     await expect(page.locator('.pc-choice')).toHaveCount(4);
+    await expect(page.locator('.pc-choice').first()).toBeHidden();
+    await page.locator('summary').filter({ hasText: 'Recorded activity (4)' }).click();
+    await expect(page.locator('.pc-choice').first()).toBeVisible();
     await expect(page.locator('.pc-choice').nth(0)).toContainText("QuickSignal's brief coverage fits this task.");
     await expect(page.locator('.pc-choice').nth(1)).toContainText('Neither report fits, so I will decline.');
     await expect(page.locator('.pc-choice').nth(2)).toContainText('The model supplied no public choice summary.');
@@ -255,7 +258,7 @@ test('authenticated trace displays only public untrusted choice commentary and p
     await expect(page.locator('.pc-choice').first()).toContainText('The accepted quote and verified receipt establish payment terms and outcome.');
     expect(await page.locator('.pc-choice').locator('a,script,b').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await stamp(page); await page.locator('#run').scrollIntoViewIfNeeded();
+    await stamp(page);
     await page.screenshot({ path: `test-results/demo-readiness-captures/synthetic-choice-${width}.png`, fullPage: true });
   }
   expect(t.seen.every(r => r.method === 'GET')).toBe(true); t.assertHandled();
@@ -309,9 +312,11 @@ test('receipt metadata precedes a separately gated synthetic report and session 
 
 test('expired entitlement refuses content without a second purchase and stale console disables mutations', async ({ page }) => {
   let stale = false;
+  let releaseRefresh!: () => void;
+  const refreshGate = new Promise<void>(resolve => { releaseRefresh = resolve; });
   const receiptId = id(7);
   const t = await ownerTransport(page, async (route,path) => {
-    if (path === '/api/v1/state' && stale) { await response(route, unavailable, 503); return true; }
+    if (path === '/api/v1/state' && stale) { await refreshGate; await response(route, unavailable, 503); return true; }
     if (path === `/api/v1/payment-attempts/${attempt.attemptId}`) { await response(route, { ...attempt, status: 'authorized', receiptId }); return true; }
     if (path === `/api/v1/receipts/${receiptId}`) { await response(route, { receiptId, quoteId: attempt.quoteId, resourceKey: offer.resourceKey, fixtureVersion: 'v1', validUntil: '2099-01-01T00:00:00Z', evidence: {} }); return true; }
     if (path.endsWith('/resource')) { await response(route, { error: { code: 'ENTITLEMENT_EXPIRED' } },403); return true; }
@@ -324,9 +329,18 @@ test('expired entitlement refuses content without a second purchase and stale co
   await expect(page.locator('.product-console').getByRole('alert')).toContainText('ENTITLEMENT_EXPIRED');
   await expect(page.locator('.pc-report')).toHaveCount(0);
   stale = true;
-  await page.getByRole('button', { name: 'Refresh console state' }).click();
+  const refresh = page.getByRole('button', { name: 'Refresh console state' });
+  await refresh.click();
+  await expect(refresh).toContainText('Refreshing…');
+  await expect(refresh).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Payment history' })).toBeVisible();
+  releaseRefresh();
   await expect(page.getByText(/Stale snapshot/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prepare register device' })).toBeDisabled();
+  stale = false;
+  await refresh.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved account data' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Prepare register device' })).toBeEnabled();
   expect(t.seen.some(r => r.method !== 'GET')).toBe(false);
   t.assertHandled();
 });
@@ -378,6 +392,47 @@ test('owner wallet balances remain unknown until explicit observation and policy
   await expect(page.getByRole('button', { name: 'Prepare set finite policy' })).toBeDisabled();
   await page.getByLabel('Per-payment cap in integer stroops (max 1000000)', { exact: true }).fill('0');
   await expect(page.getByRole('button', { name: 'Prepare set finite policy' })).toBeDisabled();
+  t.assertHandled();
+});
+
+test('an expired observed policy leaves non-purchasing tasks available and the wallet review shows requested terms', async ({ page }) => {
+  const t = await ownerTransport(page, async (route, path) => {
+    if (path === '/api/v1/state') {
+      await response(route, { ...owner(), runs: [], attempts: [] });
+      return true;
+    }
+    if (path === '/api/v1/wallet-state') {
+      await response(route, { escrowStroops: '0', observedAt: '2026-11-10T00:00:00Z', observedLedger: 999, assetContractId: asset, policy: { maxAmountStroops: '1000000', expiresAt: '2020-01-01T00:00:00Z' } });
+      return true;
+    }
+    if (path === '/api/v1/wallet-operations') {
+      await response(route, { operationId: id(8), unsignedXdr: 'SYNTHETIC_UNSIGNED_REVIEW_ONLY', networkPassphrase: 'Test SDF Network ; September 2015', signerAddress: wallet, expiresAt: '2099-01-01T00:00:00Z' }, 201);
+      return true;
+    }
+    return false;
+  });
+  await page.goto(base + '/app#run');
+  await page.getByRole('button', { name: 'Refresh chain observation' }).click();
+  const tasks = page.getByRole('region', { name: 'Run', exact: true });
+  await expect(tasks.getByText(/The last observed policy has expired/)).toBeVisible();
+  await tasks.getByLabel('Task for the dependency').fill('Summarize available metadata without purchasing.');
+  await expect(tasks.getByRole('button', { name: 'Start task', exact: true })).toBeEnabled();
+
+  await page.getByLabel('Wallet action').selectOption('registerAgent');
+  await page.getByLabel('Per-payment cap in integer stroops (max 1000000)', { exact: true }).fill('250000');
+  const expiry = await page.evaluate(() => {
+    const date = new Date(Date.now() + 30 * 60 * 1000);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000).toISOString().slice(0, 19);
+  });
+  await page.getByLabel('Policy expiry (your local time, within one hour)').fill(expiry);
+  await page.getByRole('button', { name: 'Prepare set finite policy' }).click();
+  const review = page.locator('.pc-wallet-review');
+  await expect(review.getByRole('heading', { name: 'Review set finite policy' })).toBeFocused();
+  await expect(review).toContainText('0.0250000 XLM');
+  await expect(review).toContainText('Requested policy expiry');
+  await expect(review.getByRole('button', { name: 'Review & sign in Freighter' })).toBeDisabled();
+  await expect(review).not.toContainText('SYNTHETIC_UNSIGNED_REVIEW_ONLY');
+  expect(t.seen.filter(request => request.method === 'POST').map(request => request.path)).toEqual(['/api/v1/wallet-operations']);
   t.assertHandled();
 });
 
@@ -525,6 +580,10 @@ for (const journey of [
     await expect(initial).toHaveAttribute('aria-current', 'location');
     await expect(firstRegion).toBeFocused();
     await expect(firstRegion.getByRole('heading', { level: 2 })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    for (const link of await nav.getByRole('link').all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
     await destination.press('Enter');
     await expect(destination).toHaveAttribute('aria-current', 'location');
     await expect(page.getByRole('region', { name: journey.next, exact: true })).toBeFocused();

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { activeRun, amount, api, ApiError, errorText, jsonMutation, record, time, type Offer, type Run, type RunEvent } from './api';
+import { Icon } from '../visual';
+import { activeRun, amount, api, ApiError, errorText, jsonMutation, record, time, type Offer, type Run, type RunEvent, type WalletState } from './api';
 import { Identifier, SectionTitle, Status } from './primitives';
 import { ResourceIdentity, resourceDescription, resourceName } from './resource-presentation';
 
@@ -11,7 +12,14 @@ async function intentStorageKey(task: string) {
   return `aegis-run-intent:${Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function RunPanel({ runs, offers, fresh, ready, refresh }: { runs: Run[]; offers: Offer[]; fresh: boolean; ready: boolean; refresh: () => Promise<void> }) {
+export function RunPanel({ runs, offers, fresh, ready, policy, refresh }: {
+  runs: Run[];
+  offers: Offer[];
+  fresh: boolean;
+  ready: boolean;
+  policy: WalletState['policy'];
+  refresh: () => Promise<void>;
+}) {
   const [task, setTask] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [detail, setDetail] = useState<Run | null>(null);
@@ -108,29 +116,118 @@ export function RunPanel({ runs, offers, fresh, ready, refresh }: { runs: Run[];
   }
 
   const accepted = [...events].reverse().find(e => e.kind === 'payment_accepted');
-  return <section id="run" className="pc-section" tabIndex={-1} aria-label="Run"><SectionTitle title="Tasks and runs" detail="Starting a task lets the agent accept a paid report within the task budget and wallet policy." />
-    <div className="pc-run-grid"><div className="pc-composer">
-      <form onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <label htmlFor="pc-task">Task for the dependency</label><textarea id="pc-task" maxLength={2000} rows={4} value={task} disabled={busy || uncertain || confirmed} onChange={e => { setTask(e.target.value); key.current = null; }} placeholder="Review the fictional parser for release. Buy a report only if it helps answer the task." required />
-        <div className="pc-form-foot"><span>{task.length}/2000 · characters</span><button className="pc-button pc-primary" type="submit" disabled={busy || confirmed || !fresh || !ready || !task.trim() || active && !uncertain}>{busy ? 'Confirming run…' : confirmed ? 'Run saved' : uncertain ? 'Recover run request' : 'Start task'} <span aria-hidden>↗</span></button></div>
-      </form>
-      {confirmed && !active && <button type="button" className="pc-button" onClick={() => { if (storageIntent.current) { try { sessionStorage.removeItem(storageIntent.current); } catch { /* optional storage */ } } key.current = null; storageIntent.current = null; setTask(''); setConfirmed(false); setError(''); }}>Compose a new task</button>}
-      {!ready && <p className="pc-notice">Activate the agent before starting a task. Check the spending policy and complete any wallet setup.</p>}
-      {active && <p className="pc-notice">An active run is already saved. Observe it before starting a separate task.</p>}
-      {error && <p role="alert" className="pc-error">{error}</p>}
-      <div className="pc-offers"><h3>Current offers <span>Future quotes only</span></h3>{offers.length ? offers.map(o => <div className="pc-offer" key={o.id}><div><strong>{resourceName(o.resourceKey)}</strong><p>{resourceDescription(o.resourceKey, o.description)}</p><ResourceIdentity resourceKey={o.resourceKey} /><small>{o.isDemo ? 'Fictional report' : 'Resource metadata'} · {o.enabled ? 'Enabled' : 'Disabled'}</small></div><div><b>{amount(o.priceStroops)}</b><code>{o.priceStroops} stroops</code></div></div>) : <p>No offers available.</p>}</div>
-    </div><div className="pc-run-observation">
-      <div className="pc-row"><h3>Run history</h3><span className="pc-caption">Updates every 10 seconds</span></div>
-      {observedRuns.length > 0 && <label className="pc-run-select">Saved run<select value={selected} onChange={e => setSelectedId(e.target.value)}>{observedRuns.map(r => <option key={r.id} value={r.id}>{r.status} · {r.id}</option>)}</select></label>}
-      {current ? <><Status value={current.status} /><Identifier label="Run ID" value={selected} /><p className="pc-task-summary">{current.task}</p>
-        {current.status === 'queued' && <p className="pc-notice">The task is queued. Its actions will appear here when execution starts.</p>}
-        {current.errorCode && <p className="pc-error">Run stopped · {current.errorCode}</p>}
-        {pollError && <p role="alert" className="pc-error">{pollError}</p>}
-        {traceState && <p className="pc-notice">{traceState}</p>}
-        <ol className="pc-timeline">{events.map(event => <li key={event.id}><div><strong>{eventLabels[event.kind] ?? 'Recorded event'}</strong><time>{time(event.createdAt)}</time></div>{event.kind === 'model_choice' && <div className="pc-choice"><p className="pc-choice-label">Untrusted model commentary · {event.safePayload.decision === 'no_tool' ? 'No tool proposed' : 'Tools proposed'}</p><p>{event.safePayload.summaryStatus === 'provided' && typeof event.safePayload.summary === 'string' ? event.safePayload.summary : event.safePayload.summaryStatus === 'withheld' ? 'The public choice summary was withheld.' : 'The model supplied no public choice summary.'}</p><small>The accepted quote and verified receipt establish payment terms and outcome.</small></div>}<div className="pc-event-fields">{['tool', 'turn', 'resourceKey', 'quoteId', 'attemptId', 'operationId', 'status', 'code'].map(field => { const value = event.safePayload[field]; return typeof value === 'string' || typeof value === 'number' ? <div key={field}><p><span>{field === 'resourceKey' ? 'Resource' : field}</span><code>{field === 'resourceKey' ? resourceName(String(value)) : String(value)}</code></p>{field === 'resourceKey' && <ResourceIdentity resourceKey={String(value)} />}</div> : null; })}</div></li>)}</ol>
-        <div className="pc-quote"><h3>Accepted quote · immutable</h3>{accepted ? <><p>{resourceName(String(accepted.safePayload.resourceKey ?? 'Unavailable'))}</p>{typeof accepted.safePayload.resourceKey === 'string' && <ResourceIdentity resourceKey={accepted.safePayload.resourceKey} />}<strong>{amount(accepted.safePayload.amountStroops)}</strong><p><code>{String(accepted.safePayload.amountStroops ?? 'Unavailable')} stroops</code> · expires {time(accepted.safePayload.expiresAt)}</p><Identifier label="Accepted quote ID" value={typeof accepted.safePayload.quoteId === 'string' ? accepted.safePayload.quoteId : null} /><Identifier label="Quote merchant" value={typeof accepted.safePayload.merchantAddress === 'string' ? accepted.safePayload.merchantAddress : null} /><Identifier label="Quote asset" value={typeof accepted.safePayload.assetContractId === 'string' ? accepted.safePayload.assetContractId : null} /></> : <p>No accepted quote is available for this run.</p>}</div>
-        {current.status === 'completed' && current.finalAnswer && <div className="pc-answer"><h3>Final answer</h3><p>{current.finalAnswer}</p><small>Fictional reports. Review the linked receipt in Audit for entitlement and independent evidence.</small></div>}
-      </> : <p className="pc-empty">No tasks have been saved for this account.</p>}
-    </div></div>
-  </section>;
+  const expiredPolicy = policy && Date.parse(policy.expiresAt) <= Date.now();
+  return (
+    <section id="run" className="pc-section" tabIndex={-1} aria-label="Run">
+      <SectionTitle title="Tasks and runs" detail="Give the agent a task, watch its progress and review any accepted quote." />
+      <div className="pc-run-grid">
+        <div className="pc-composer">
+          <h3>Compose a task</h3>
+          <p className="pc-caption pc-composer-help">Paid reports require an active on-chain policy, funded escrow and available task budget. <a href="#policy">Review spending policy</a></p>
+          {expiredPolicy && <p className="pc-notice">The last observed policy has expired. You can start a task. Renew the policy to authorize purchases.</p>}
+          {policy === null && <p className="pc-notice">No active policy was observed. A task can run while paid reports are unavailable.</p>}
+          <form onSubmit={event => { event.preventDefault(); void submit(); }}>
+            <label htmlFor="pc-task">Task for the dependency</label>
+            <textarea id="pc-task" maxLength={2000} rows={4} value={task} disabled={busy || uncertain || confirmed} onChange={e => { setTask(e.target.value); key.current = null; }} placeholder="Review the fictional parser for release. Buy a report only if it helps answer the task." required />
+            <div className="pc-form-foot">
+              <span>{task.length}/2000 characters</span>
+              <button className="pc-button pc-primary" type="submit" disabled={busy || confirmed || !fresh || !ready || !task.trim() || active && !uncertain}>
+                {busy ? 'Confirming run…' : confirmed ? 'Run saved' : uncertain ? 'Recover run request' : 'Start task'} <Icon name="arrow" />
+              </button>
+            </div>
+          </form>
+          {confirmed && !active && <button type="button" className="pc-button pc-compose-again" onClick={() => { if (storageIntent.current) { try { sessionStorage.removeItem(storageIntent.current); } catch { /* optional storage */ } } key.current = null; storageIntent.current = null; setTask(''); setConfirmed(false); setError(''); }}>Compose a new task</button>}
+          {!ready && <p className="pc-notice">Activate the agent in the wallet setup before starting a task.</p>}
+          {active && <p className="pc-notice">An active run is already saved. Observe it before starting a separate task.</p>}
+          {error && <p role="alert" className="pc-error">{error}</p>}
+          <div className="pc-offers">
+            <h3>Current offers <span>Prices for future quotes</span></h3>
+            {offers.length ? offers.map(o => (
+              <div className="pc-offer" key={o.id}>
+                <div>
+                  <strong>{resourceName(o.resourceKey)}</strong>
+                  <p>{resourceDescription(o.resourceKey, o.description)}</p>
+                  <ResourceIdentity resourceKey={o.resourceKey} />
+                  <small>{o.isDemo ? 'Fictional report' : 'Resource metadata'} · {o.enabled ? 'Enabled' : 'Disabled'}</small>
+                </div>
+                <div><b className="pc-amount">{amount(o.priceStroops)}</b><code>{o.priceStroops} stroops</code></div>
+              </div>
+            )) : <p className="pc-caption">There are no offers in the catalog.</p>}
+          </div>
+        </div>
+
+        <div className="pc-run-observation">
+          <div className="pc-row"><h3>Run history</h3>{current && <span className="pc-caption">Updates every 10 seconds</span>}</div>
+          {observedRuns.length > 0 && (
+            <label className="pc-run-select">Saved run
+              <select value={selected} onChange={e => setSelectedId(e.target.value)}>
+                {observedRuns.map(r => <option key={r.id} value={r.id}>{r.status} · {r.id}</option>)}
+              </select>
+            </label>
+          )}
+          {current ? (
+            <>
+              <Status value={current.status} />
+              <p className="pc-task-summary">{current.task}</p>
+              {current.status === 'queued' && <p className="pc-caption pc-run-message">The task is queued. Its actions will appear here when execution starts.</p>}
+              {current.errorCode && <p className="pc-error">Run stopped · {current.errorCode}</p>}
+              {pollError && <p role="alert" className="pc-error">{pollError}</p>}
+
+              <div className="pc-quote">
+                <h3>Accepted quote · immutable</h3>
+                {accepted ? (
+                  <>
+                    <p>{resourceName(String(accepted.safePayload.resourceKey ?? 'Unavailable'))}</p>
+                    <strong className="pc-amount">{amount(accepted.safePayload.amountStroops)}</strong>
+                    <p><code>{String(accepted.safePayload.amountStroops ?? 'Unavailable')} stroops</code> · expires {time(accepted.safePayload.expiresAt)}</p>
+                    {typeof accepted.safePayload.resourceKey === 'string' && <ResourceIdentity resourceKey={accepted.safePayload.resourceKey} />}
+                    <details>
+                      <summary>Quote identities</summary>
+                      <Identifier label="Accepted quote ID" value={typeof accepted.safePayload.quoteId === 'string' ? accepted.safePayload.quoteId : null} />
+                      <Identifier label="Quote merchant" value={typeof accepted.safePayload.merchantAddress === 'string' ? accepted.safePayload.merchantAddress : null} />
+                      <Identifier label="Quote asset" value={typeof accepted.safePayload.assetContractId === 'string' ? accepted.safePayload.assetContractId : null} />
+                    </details>
+                  </>
+                ) : <p>No accepted quote is available for this run.</p>}
+              </div>
+              {current.status === 'completed' && current.finalAnswer && <div className="pc-answer">
+                <h3>Final answer</h3>
+                <p>{current.finalAnswer}</p>
+                <a href="#audit">Review payment history</a>
+              </div>}
+              {traceState && <p className="pc-caption pc-run-message">{traceState}</p>}
+              {events.length > 0 && <details>
+                <summary>Recorded activity ({events.length})</summary>
+                <ol className="pc-timeline">
+                  {events.map(event => <li key={event.id}>
+                    <div><strong>{eventLabels[event.kind] ?? 'Recorded event'}</strong><time>{time(event.createdAt)}</time></div>
+                    {event.kind === 'model_choice' && <div className="pc-choice">
+                      <p className="pc-choice-label">Untrusted model commentary · {event.safePayload.decision === 'no_tool' ? 'No tool proposed' : 'Tools proposed'}</p>
+                      <p>{event.safePayload.summaryStatus === 'provided' && typeof event.safePayload.summary === 'string' ? event.safePayload.summary : event.safePayload.summaryStatus === 'withheld' ? 'The public choice summary was withheld.' : 'The model supplied no public choice summary.'}</p>
+                      <small>The accepted quote and verified receipt establish payment terms and outcome.</small>
+                    </div>}
+                    <div className="pc-event-fields">
+                      {['tool', 'turn', 'resourceKey', 'quoteId', 'attemptId', 'operationId', 'status', 'code'].map(field => {
+                        const value = event.safePayload[field];
+                        return typeof value === 'string' || typeof value === 'number' ? <div key={field}>
+                          <p><span>{field === 'resourceKey' ? 'Resource' : field}</span><code>{field === 'resourceKey' ? resourceName(String(value)) : String(value)}</code></p>
+                          {field === 'resourceKey' && <ResourceIdentity resourceKey={String(value)} />}
+                        </div> : null;
+                      })}
+                    </div>
+                  </li>)}
+                </ol>
+              </details>}
+              <details><summary>Run identity</summary><Identifier label="Run ID" value={selected} /></details>
+            </>
+          ) : (
+            <div className="pc-empty">
+              <strong>No saved runs</strong>
+              <p>Start a task to see its status, activity and any accepted quote here.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }

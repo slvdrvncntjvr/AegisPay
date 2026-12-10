@@ -4,7 +4,10 @@ import { Icon } from '../visual';
 
 export function Status({ value }: { value: string }) {
   const labels: Record<string, string> = { authorized: 'Authorized in escrow', manual_review: 'Manual review', waiting_payment: 'Waiting for payment observation', submitted: 'Submitted · unverified', confirmed: 'Confirmed on chain', unknown: 'Status unknown', queued: 'Queued · not executed' };
-  return <span className={`pc-status pc-status-${['authorized', 'confirmed', 'completed'].includes(value) ? 'good' : ['failed', 'refused', 'manual_review', 'disabled'].includes(value) ? 'stop' : 'wait'}`}>{labels[value] ?? value.replaceAll('_', ' ')}</span>;
+  const tone = ['active', 'authorized', 'confirmed', 'completed', 'enabled'].includes(value)
+    ? 'good'
+    : ['failed', 'refused', 'manual_review', 'disabled', 'expired', 'revoked'].includes(value) ? 'stop' : 'wait';
+  return <span className={`pc-status pc-status-${tone}`}>{Object.hasOwn(labels, value) ? labels[value] : value.replaceAll('_', ' ')}</span>;
 }
 export function Identifier({ label, value }: { label: string; value?: string | null | undefined }) {
   const [notice, setNotice] = useState('');
