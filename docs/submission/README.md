@@ -20,7 +20,7 @@ For offline viewing, download the [1080p Finals MP4](https://raw.githubuserconte
 | 1:23 | The merchant signs a separate claim to collect 0.03 Testnet XLM. |
 | 1:38 | A proposed pilot with one developer and one data provider. |
 
-The Finals recording has English narration and open captions. The earlier 1:52 Drive recording covers the November 7 integration. [November integration replay on Drive](https://drive.google.com/file/d/1Z4gZgayrfRG39nrDYUSMEiVxbUK7GoSc/view)
+The player offers selectable English captions and a transcript with chapter times. The downloadable Finals recording includes English narration and open captions. For a timed pitch, play the downloaded MP4 so chapter jumps work offline. The earlier 1:52 Drive recording covers the November 7 integration. [November integration replay on Drive](https://drive.google.com/file/d/1Z4gZgayrfRG39nrDYUSMEiVxbUK7GoSc/view)
 
 ## Follow the money
 

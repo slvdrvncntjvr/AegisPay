@@ -137,6 +137,10 @@ test('sign-in gives visitors a public path to the dated purchase and separate cl
 
 test('public home and sign-in open the captioned Finals recording without an account', async ({ page }) => {
   const unexpected: string[] = [];
+  const response = await page.request.get(base + '/media/aegispay-finals.en.vtt');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toMatch(/^text\/vtt\b/);
+  expect(await response.text()).toMatch(/^WEBVTT\n/);
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.origin !== new URL(base).origin || url.pathname.startsWith('/api/') || !['GET', 'HEAD'].includes(request.method())) {
@@ -157,11 +161,25 @@ test('public home and sign-in open the captioned Finals recording without an acc
     await expect(video).toHaveAttribute('preload', 'metadata');
     await expect(video).toHaveAttribute('poster', '/media/aegispay-finals-poster.jpg');
     await expect(video).toHaveAttribute('src', '/media/aegispay-finals.mp4');
+    const captions = video.locator('track[kind="captions"][srclang="en"]');
+    await expect(captions).toHaveAttribute('label', 'English');
+    await captions.evaluate(element => { (element as HTMLTrackElement).track.mode = 'showing'; });
+    await expect.poll(() => captions.evaluate(element => (element as HTMLTrackElement).track.cues?.length)).toBe(20);
+    const cues = await captions.evaluate(element => Array.from((element as HTMLTrackElement).track.cues ?? [], cue => ({
+      start: cue.startTime, end: cue.endTime, text: (cue as VTTCue).text,
+    })));
+    expect(cues.find(cue => cue.start < 69 && cue.end > 69)?.text).toContain('Velo reported success. AegisPay independently checked');
     await expect(page.getByRole('link', { name: 'Download the MP4' })).toHaveAttribute('href', '/media/aegispay-finals.mp4');
     await expect.poll(() => video.evaluate(node => Math.round((node as HTMLVideoElement).duration))).toBe(113);
     await video.evaluate(async node => { const player = node as HTMLVideoElement; player.muted = true; await player.play(); });
     await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
     await video.evaluate(node => (node as HTMLVideoElement).pause());
+    const transcript = page.locator('details.watch-transcript');
+    await transcript.locator('summary').press('Enter');
+    await expect(transcript).toHaveAttribute('open', '');
+    await expect(transcript.getByRole('heading', { level: 2 })).toHaveCount(7);
+    await expect(transcript).toContainText('It paid out 0.03 Testnet XLM and brought the pending balance to zero.');
+    expect((await transcript.locator('p').allTextContents()).join(' ')).toBe(cues.map(cue => cue.text).join(' '));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('link', { name: 'Read the purchase record' }).press('Enter');
     await expect(page).toHaveURL(base + '/#use-case');

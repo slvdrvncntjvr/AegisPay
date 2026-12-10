@@ -298,6 +298,13 @@ td{font-family:var(--mono)}
   border-radius: 8px;
   object-fit: contain;
 }
+.watch-page video::cue { font-size: clamp(18px, 2vw, 24px); }
+.watch-transcript { border-block: 1px solid var(--line); }
+.watch-transcript summary { padding-block: 12px; font-weight: 650; cursor: pointer; }
+.watch-transcript section { max-width: 66ch; margin-block: 12px 24px; }
+.watch-transcript h2 { margin: 0 0 4px; font: 650 20px/1.3 var(--display); }
+.watch-transcript h2 span { margin-right: .35em; font: 600 14px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
+.watch-transcript p { margin: 0; font-size: 16px; line-height: 1.6; }
 .login-header, .login-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .existing-session { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 600; }
 .existing-session svg { width: 15px; height: 15px; }

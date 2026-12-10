@@ -16,6 +16,7 @@ const files = [
   'apps/web/next.config.ts', 'apps/web/tsconfig.json', 'apps/web/vercel.json',
   'apps/web/src/app/layout.tsx', 'apps/web/src/app/page.tsx', 'apps/web/src/app/console.tsx',
   'apps/web/src/app/globals.css', 'apps/web/src/app/watch/page.tsx',
+  'apps/web/src/app/media/aegispay-finals.en.vtt/route.ts', 'apps/web/src/lib/finals-recording.ts',
   'apps/web/src/app/api/health/route.ts', 'apps/web/src/runtime.ts',
   'apps/web/src/components/visual.tsx', 'apps/web/src/lib/public-proof.ts',
   'apps/web/public/icon.svg', 'apps/web/public/fonts/bricolage-grotesque.woff2',
