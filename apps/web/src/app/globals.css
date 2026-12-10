@@ -298,7 +298,7 @@ td{font-family:var(--mono)}
   border-radius: 8px;
   object-fit: contain;
 }
-.watch-page video::cue { font-size: clamp(18px, 2vw, 24px); }
+.watch-page video::cue { font-size: clamp(18px, 2vw, 24px); white-space: pre-line; }
 .watch-transcript { border-block: 1px solid var(--line); }
 .watch-transcript summary { padding-block: 12px; font-weight: 650; cursor: pointer; }
 .watch-transcript section { max-width: 66ch; margin-block: 12px 24px; }
