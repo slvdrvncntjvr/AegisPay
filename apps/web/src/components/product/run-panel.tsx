@@ -118,14 +118,14 @@ export function RunPanel({ runs, offers, fresh, ready, policy, refresh }: {
   const accepted = [...events].reverse().find(e => e.kind === 'payment_accepted');
   const expiredPolicy = policy && Date.parse(policy.expiresAt) <= Date.now();
   return (
-    <section id="run" className="pc-section" tabIndex={-1} aria-label="Run">
+    <section id="run" className="pc-section" tabIndex={-1} aria-label="Tasks">
       <SectionTitle title="Tasks and runs" detail="Give the agent a task, watch its progress and review any accepted quote." />
       <div className="pc-run-grid">
         <div className="pc-composer">
           <h3>Compose a task</h3>
-          <p className="pc-caption pc-composer-help">Paid reports require an active on-chain policy, funded escrow and available task budget. <a href="#policy">Review spending policy</a></p>
-          {expiredPolicy && <p className="pc-notice">The last observed policy has expired. You can start a task. Renew the policy to authorize purchases.</p>}
-          {policy === null && <p className="pc-notice">No active policy was observed. A task can run while paid reports are unavailable.</p>}
+          <p className="pc-caption pc-composer-help">Starting a task gives it a 0.10 Testnet XLM budget. Each purchase also needs a current spending policy and funded escrow. <a href="#policy">Review spending policy</a></p>
+          {expiredPolicy && <p className="pc-notice">The last observed policy has expired. {ready && 'You can still start a task. '}Renew the policy to authorize purchases.</p>}
+          {policy === null && <p className="pc-notice">No active policy was observed. Set a spending policy before buying a report.</p>}
           <form onSubmit={event => { event.preventDefault(); void submit(); }}>
             <label htmlFor="pc-task">Task for the dependency</label>
             <textarea id="pc-task" maxLength={2000} rows={4} value={task} disabled={busy || uncertain || confirmed} onChange={e => { setTask(e.target.value); key.current = null; }} placeholder="Review the fictional parser for release. Buy a report only if it helps answer the task." required />

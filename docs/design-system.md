@@ -1,14 +1,14 @@
 # Interface design
 
-The public viewer opens with Gemini's November 14 QuickSignal purchase. The signed-in console gives owners and merchants access to their own Testnet records. [Public viewer](https://aegispay-live.vercel.app/) · [Console access](https://aegispay-finals-app.onrender.com/login)
+The public entry point explains how an owner can cap an assistant’s spending on paid API reports. A dated QuickSignal receipt illustrates the product. Owners and merchants sign in to their own Testnet workspaces. [Viewer source](../apps/web/src/components/purchase-page.tsx) · [Account access](../apps/web/src/app/login/page.tsx)
 
 ## Public evidence
 
-The purchase record shows the two quoted offers, the 0.03 XLM authorization, the 15-minute report window and the separate merchant payout. The November 7 integration has its own date and receipt. Each evidence tab links to its own record, including the unsigned over-cap simulation and the recovery rule. The recording has native playback controls, selectable English captions and a chapter transcript. [Viewer source](../apps/web/src/components/purchase-page.tsx) · [Interactive integration](../apps/web/src/app/console.tsx)
+The November 14 receipt links to the sponsored transaction. Its purchase record shows the accepted quote, the unpurchased offer, the 15-minute report window and the separately signed payout. The November 7 authorization and unsigned over-cap simulation have their own integration section. The recovery rule describes the behavior of an unresolved payment. The walkthrough includes native playback controls, English captions, a chapter transcript and a downloadable MP4. The repository submission directory holds the pitch and supporting media. [Interactive integration](../apps/web/src/app/console.tsx) · [Walkthrough](../apps/web/src/app/watch/page.tsx) · [Submission materials](submission/README.md)
 
 ## Type, color and layout
 
-The viewer uses a warm paper background, dark green text and a mint accent. It pairs a locally served Bricolage Grotesque display face with a system sans serif for controls and prose. Transaction identities use monospace text. On a phone the purchase summary and actions stack. At projector sizes the dated purchase, video and operator sign-in remain visible. [Viewer styles](../apps/web/src/app/globals.css) · [Private-console styles](../apps/web/src/app/product.css)
+Use warm ivory for the page, pine for primary actions and green for verified state. Each status also has a text label. The locally served Bricolage Grotesque sets headings and large amounts. The homepage uses a system serif for the spending-limit phrase. Controls and prose use a system sans serif, with monospace for dates and identifiers. Align amounts and labels as a receipt and use thin rules to group related entries. At narrow widths the navigation takes a second row and the receipt follows the product description. [Shared styles](../apps/web/src/app/globals.css) · [Evidence styles](../apps/web/src/app/proof.css) · [Private-console styles](../apps/web/src/app/product.css)
 
 ## Owner and merchant console
 
@@ -28,4 +28,4 @@ Owners can review policy and wallet setup, start tasks and inspect run and payme
 
 ## Accessibility and interaction
 
-Public views provide a skip link, keyboard-operable integration tabs, visible focus, meaningful link text and reduced-motion support. Private forms label their inputs, expose errors and preserve the distinction between loading, empty and unavailable data. Browser coverage exercises narrow screens and the 1280 × 720 projector layout. [Public browser tests](../tests/e2e/public-proof.spec.ts) · [Console browser tests](../tests/e2e/authenticated-console.spec.ts)
+Public views provide a skip link, visible focus and reduced-motion support. Each evidence scenario has a shareable URL and server-rendered content. The keyboard can switch tabs, and Back restores the previous scenario. Native disclosures expose the receipt, recovery rule and transcript. Private forms label their inputs and distinguish loading, empty and unavailable data. Browser coverage includes phone, tablet and wide desktop sizes. [Public browser tests](../tests/e2e/public-proof.spec.ts) · [Console browser tests](../tests/e2e/authenticated-console.spec.ts)

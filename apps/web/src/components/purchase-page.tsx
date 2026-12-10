@@ -1,72 +1,67 @@
 import { ProofConsole, type ProofPath } from '../app/console';
-import { PUBLIC_PROOF as proof } from '../lib/public-proof';
+import { PUBLIC_PROOF } from '../lib/public-proof';
+import { SiteFooter, SiteHeader } from './site-chrome';
 import { Icon, Mark } from './visual';
 
-const signIn = 'https://aegispay-finals-app.onrender.com/login';
-const evidence = proof.githubRepo + '/blob/main/docs/evidence/';
+const evidence = PUBLIC_PROOF.githubRepo + '/blob/main/docs/evidence/';
+const purchaseLedger = 'https://stellar.expert/explorer/testnet/tx/01067cca03fa5de9c03bdc401b999fa4b241c3677721ce98a57f66848ad304a2';
+
+function PurchaseReceipt() {
+  return <article className="receipt-preview" aria-label="Recorded QuickSignal purchase receipt">
+    <div className="receipt-paper">
+      <div className="receipt-dateline"><span><Mark /> Purchase receipt</span><time dateTime="2026-11-14">14 Nov 2026</time></div>
+      <h2>QuickSignal</h2>
+      <p className="receipt-item">Dependency report</p>
+      <p className="receipt-total">0.03 <span>XLM</span></p>
+      <dl className="receipt-lines">
+        <div><dt>Buyer</dt><dd>Gemini</dd></div>
+        <div><dt>Per-payment limit</dt><dd>0.10 XLM</dd></div>
+        <div><dt>Payment</dt><dd><Icon name="check" /> Verified in escrow</dd></div>
+      </dl>
+      <a className="receipt-ledger" href={purchaseLedger} target="_blank" rel="noreferrer">Testnet ledger 5,729,440<Icon name="external" /></a>
+    </div>
+  </article>;
+}
 
 export function PurchasePage({ initialPath = 'authorization' }: { initialPath?: ProofPath }) {
   return <>
-    <a className="skip-link" href="#main">Skip to content</a>
-    <header className="site-header wrap">
-      <a className="brand" href="/" aria-label="AegisPay home"><Mark />AegisPay<span className="brand-period">.</span></a>
-      <nav aria-label="Main navigation">
-        <a className="nav-story" href="#use-case">Purchase record</a>
-        <a className="nav-proof" href="#proof">Contract integration</a>
-        <a className="nav-login" href={signIn}>Operator sign-in<Icon name="external" /></a>
-      </nav>
-    </header>
+    <SiteHeader page="home" />
     <main id="main" className="wrap" tabIndex={-1}>
       <section className="purchase-hero" aria-labelledby="hero-title">
-        <div>
-          <p className="purchase-date"><time dateTime="2026-11-14">14 November 2026</time> · Stellar Testnet</p>
-          <h1 id="hero-title">Gemini bought a <span>dependency report.</span></h1>
-        </div>
         <div className="purchase-summary">
-          <p>Gemini paid QuickSignal <strong>0.03 Testnet XLM</strong> for a fictional parser report. The API matched Velo’s successful execution to the Noir authorization before releasing it. The merchant signed a separate claim.</p>
+          <p className="eyebrow">Paid APIs on Stellar Testnet</p>
+          <h1 id="hero-title">Give your agent <em>a spending limit.</em></h1>
+          <p className="hero-description">Set a cap on what your assistant can spend. It can buy a paid API report within that limit, and the provider releases the report once the payment is verified.</p>
           <div className="purchase-actions">
             <a className="button primary" href="#use-case">View the purchase record<Icon name="arrow" /></a>
-            <a className="video-link" href="/watch"><Icon name="play" />Watch Finals video <span>(1:53)</span></a>
+            <a className="video-link" href="/watch"><Icon name="play" />Watch the purchase <span>(1:53)</span></a>
           </div>
+        </div>
+        <PurchaseReceipt />
+      </section>
+
+      <section className="purchase-record" id="use-case" tabIndex={-1} aria-labelledby="use-case-title">
+        <div className="record-heading">
+          <p className="eyebrow"><time dateTime="2026-11-14">14 November 2026</time> · Application purchase</p>
+          <h2 id="use-case-title">The QuickSignal purchase</h2>
+          <p>Gemini needed a report on a fictional parser dependency. Its owner had funded 0.10 Testnet XLM and set the same limit per payment.</p>
+          <dl className="quoted-offers" aria-label="Quotes for this purchase in Testnet XLM">
+            <div><dt>QuickSignal <small>Basic report · purchased</small></dt><dd>0.03 XLM</dd></div>
+            <div><dt>DeepTrace <small>Extended report · not purchased</small></dt><dd>0.12 XLM</dd></div>
+          </dl>
+          <p className="price-note">The merchant later changed future quotes to 0.04 XLM. This receipt keeps the original price.</p>
+        </div>
+        <div className="settlement">
+          <h3 id="principles-title">From quote to payout</h3>
+          <ol>
+            <li><h4>Quote accepted</h4><p>Gemini chose QuickSignal. AegisPay reserved <strong>300,000 stroops</strong> against the task budget at the quoted price.</p></li>
+            <li><h4>Payment verified, report released</h4><p>The API matched Velo’s successful execution to the Noir authorization on Stellar. Gemini read the report during its 15-minute access window. That window and the original policy have expired.</p><a href={evidence + 'first-app-purchase-2026-11-14/report.md'} target="_blank" rel="noreferrer">Purchase verification<Icon name="external" /></a></li>
+            <li><h4>Merchant collected the payment</h4><p>Authorization first credited pending escrow. The merchant signed a separate claim for <strong>0.03 Testnet XLM</strong> at ledger 5,729,654, leaving zero pending.</p><a href={evidence + 'merchant-claim-2026-11-14/report.md'} target="_blank" rel="noreferrer">Merchant claim verification<Icon name="external" /></a></li>
+          </ol>
         </div>
       </section>
       <ProofConsole initialPath={initialPath} />
-      <section className="purchase-record" id="use-case" tabIndex={-1} aria-labelledby="use-case-title">
-        <div className="purchase-intro">
-          <p className="purchase-date"><time dateTime="2026-11-14">14 November 2026</time> · Application purchase</p>
-          <h2 id="use-case-title">The QuickSignal purchase</h2>
-          <p>The paid API offered two reports for a fictional parser dependency. Gemini accepted a fixed quote for QuickSignal. The application reserved the price against its task budget, and Noir checked the owner’s per-payment cap and funded escrow.</p>
-          <dl className="quoted-offers">
-            <div><dt>QuickSignal <small>Basic report · purchased</small></dt><dd>0.03 XLM</dd></div>
-            <div><dt>DeepTrace <small>Extended report · unpurchased</small></dt><dd>0.12 XLM</dd></div>
-          </dl>
-          <p className="price-note">Both prices are in Testnet XLM. The merchant later set QuickSignal’s price for future quotes to 0.04 XLM.</p>
-        </div>
-        <div className="purchase-outcome">
-          <h3 id="principles-title">Receipt and payout</h3>
-          <dl>
-            <div>
-              <dt>Verified API access</dt>
-              <dd>One authorization credited <strong>300,000 stroops</strong> to merchant-pending escrow at ledger 5,729,440. Gemini read QuickSignal during its 15-minute access window. That window and the original spending policy have expired.</dd>
-              <dd><a href={evidence + 'first-app-purchase-2026-11-14/report.md'} target="_blank" rel="noreferrer">Purchase verification<Icon name="external" /></a></dd>
-            </div>
-            <div>
-              <dt>Separately signed merchant claim</dt>
-              <dd>The merchant signed a second transaction to withdraw <strong>0.03 Testnet XLM</strong>. It settled at ledger 5,729,654, leaving zero pending and 0.07 XLM in owner escrow. The payout was verified on 15 November in Manila.</dd>
-              <dd><a href={evidence + 'merchant-claim-2026-11-14/report.md'} target="_blank" rel="noreferrer">Merchant claim verification<Icon name="external" /></a></dd>
-            </div>
-          </dl>
-        </div>
-      </section>
     </main>
-    <footer className="site-footer wrap">
-      <div><a className="brand" href="https://aegispay-live.vercel.app/"><Mark />AegisPay<span className="brand-period">.</span></a><p>Paid API reports on Stellar Testnet.</p></div>
-      <nav aria-label="Project links">
-        <a href={proof.githubRepo} target="_blank" rel="noreferrer">Source code<Icon name="external" /></a>
-        <a href={proof.pitchPdf} target="_blank" rel="noreferrer">Pitch deck (PDF)<Icon name="external" /></a>
-        <a href="https://drive.google.com/drive/folders/1hqwzOaG_qU9axjcLIjBUb1YeMWdOFq72?usp=sharing" target="_blank" rel="noreferrer">November video folder<Icon name="external" /></a>
-        <a href="/api/health">Service health<Icon name="arrow" /></a>
-      </nav>
-    </footer>
+    <SiteFooter />
   </>;
 }

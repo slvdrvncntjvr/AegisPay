@@ -12,9 +12,6 @@ export const PUBLIC_PROOF = {
   evidencePath:
     'docs/evidence/testnet/spike-c080d947-714b-43cf-92d0-ad9ed7c01439-1794064999769.json',
   githubRepo: 'https://github.com/slvdrvncntjvr/AegisPay',
-  pitchPdf:
-    'https://github.com/slvdrvncntjvr/AegisPay/blob/main/docs/submission/AegisPay-pitch-draft.pdf',
-  pitchPdfRepoPath: 'docs/submission/AegisPay-pitch-draft.pdf',
   sdkVersions: { noir: '0.3.0', stellar: '16.4.1', velo: '1.0.0' },
   contracts: {
     deviceRegistry: 'CAC4KOLHDLDYDWBOKXNKRN5KVHO56PLOIFXDLTBUWGVN6GVDEB7FQHU5',

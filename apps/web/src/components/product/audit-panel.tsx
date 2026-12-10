@@ -6,7 +6,7 @@ import { ResourceIdentity, resourceName } from './resource-presentation';
 
 export function AuditPanel({ attempts }: { attempts: Attempt[] }) {
   return (
-    <section id="audit" className="pc-section" tabIndex={-1} aria-label="Audit">
+    <section id="audit" className="pc-section" tabIndex={-1} aria-label="Payment history">
       <SectionTitle title="Payment history" detail="Check saved payment operations and open verified receipts." />
       {attempts.length ? <div className="pc-attempts">{attempts.map(a => <AttemptRow key={a.attemptId} initial={a} />)}</div> : (
         <div className="pc-empty">

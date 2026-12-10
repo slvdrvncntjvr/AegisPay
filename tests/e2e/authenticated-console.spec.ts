@@ -412,8 +412,10 @@ test('an expired observed policy leaves non-purchasing tasks available and the w
     return false;
   });
   await page.goto(base + '/app#run');
+  const tasks = page.getByRole('region', { name: 'Tasks', exact: true });
+  await expect(tasks).toContainText('0.10 Testnet XLM budget');
+  await expect(tasks.getByText(/The last observed policy has expired/)).toBeVisible();
   await page.getByRole('button', { name: 'Refresh chain observation' }).click();
-  const tasks = page.getByRole('region', { name: 'Run', exact: true });
   await expect(tasks.getByText(/The last observed policy has expired/)).toBeVisible();
   await tasks.getByLabel('Task for the dependency').fill('Summarize available metadata without purchasing.');
   await expect(tasks.getByRole('button', { name: 'Start task', exact: true })).toBeEnabled();
@@ -543,17 +545,17 @@ test('console fits mobile and projector with long identities and supports visibl
     if (width === 320 || width === 1280) { await stamp(page); await page.screenshot({ path: `test-results/demo-readiness-captures/synthetic-owner-${width}.png`, fullPage: true }); }
   }
   await page.keyboard.press('Control+Home'); await page.keyboard.press('Tab');
-  await page.getByRole('link', { name: 'Policy', exact: true }).focus();
-  expect(await page.getByRole('link', { name: 'Policy', exact: true }).evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
-  await page.keyboard.press('Tab'); await expect(page.getByRole('link', { name: 'Run', exact: true })).toBeFocused();
+  await page.getByRole('link', { name: 'Spending policy', exact: true }).focus();
+  expect(await page.getByRole('link', { name: 'Spending policy', exact: true }).evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+  await page.keyboard.press('Tab'); await expect(page.getByRole('link', { name: 'Tasks', exact: true })).toBeFocused();
   await page.keyboard.press('Enter'); expect(new URL(page.url()).hash).toBe('#run');
   expect(await page.locator('.pc-button').first().evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   t.assertHandled();
 });
 
 for (const journey of [
-  { role: 'owner', first: 'Audit', firstId: 'audit', next: 'Run' },
-  { role: 'merchant', first: 'Offers', firstId: 'offers', next: 'Claim history' },
+  { role: 'owner', first: 'Payment history', firstId: 'audit', next: 'Tasks' },
+  { role: 'merchant', first: 'Report offers', firstId: 'offers', next: 'Claim history' },
 ] as const) {
   test(`${journey.role} can open a saved section on mobile and navigate it with the keyboard`, async ({ page }) => {
     let releaseState!: () => void;

@@ -4,9 +4,9 @@ import './globals.css';
 
 export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
-  title: 'AegisPay — A paid API purchase on Stellar Testnet',
+  title: 'AegisPay · Spending limits for AI agents',
   description:
-    'Gemini paid 0.03 Testnet XLM for a fictional dependency report. Inspect the verified API purchase, the merchant’s separate payout and the earlier Noir and Velo contract integration.',
+    'Set a spending limit for an AI assistant buying API reports on Stellar Testnet. Follow a verified purchase from a fixed quote to a separate merchant payout.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

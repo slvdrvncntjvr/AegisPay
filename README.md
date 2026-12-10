@@ -1,6 +1,6 @@
 # AegisPay
 
-A release assistant can buy a specialist API report within its owner's spending limit. The provider releases the report once it can verify the payment on Stellar Testnet.
+AegisPay lets an AI assistant buy an API report within a spending limit set by its owner. The provider releases the report after it verifies the quoted payment on Stellar Testnet.
 
 **Live website** · [Explore the payment](https://aegispay-live.vercel.app/) · [Owner and merchant sign-in](https://aegispay-finals-app.onrender.com/login)
 
@@ -39,7 +39,7 @@ flowchart LR
   S -->|Envelope, invocation and event| R
 ```
 
-The public viewer serves saved evidence. The authenticated console reads the owner's runs, receipts and policy, or the merchant's offers and claims. [Architecture](docs/system-design.md) · [HTTP API](docs/api-spec.md)
+The public viewer pairs the QuickSignal receipt with the quoted offers, the time-limited report access and the separate merchant payout. A second record explains the earlier contract integration. The authenticated console reads the owner's runs, receipts and policy, or the merchant's offers and claims. [Architecture](docs/system-design.md) · [HTTP API](docs/api-spec.md)
 
 ## Noir integration
 
@@ -97,7 +97,7 @@ The variable catalog identifies the process that receives each value. Keep worke
 
 ## Screenshots
 
-![The public AegisPay viewer showing the authorized amount and evidence behind it.](docs/images/payment-proof.png)
+![AegisPay spending limits and the November 14 QuickSignal purchase receipt for 0.03 Testnet XLM.](docs/images/payment-proof.png)
 
 ![The dated November 7 integration receipt shows the inner authorization, outer sponsored transaction and separate merchant claim.](docs/images/receipt-detail.png)
 

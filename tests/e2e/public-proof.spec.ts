@@ -16,7 +16,7 @@ test('recorded proof exposes real amounts and refuses before submission without 
   await expect(page.locator('.policy-expiry')).toContainText('Historical policy expired');
   await expect(page.locator('.instrument-bottom')).toContainText('The 7 November record covers the contract integration');
   await expect(page.locator('.instrument-bottom a[href="#use-case"]')).toHaveText('14 November model purchase');
-  await page.getByRole('button', { name: 'Inspect Noir boundary' }).click();
+  await page.getByRole('button', { name: /^Noir / }).click();
   await expect(page.locator('.boundary-copy')).toContainText('The agent signed the invocation. Noir enforced');
   await page.getByRole('tab', { name: 'Over-cap refusal' }).click();
   await expect(page.locator('.amount')).toContainText('0.12');
@@ -24,14 +24,14 @@ test('recorded proof exposes real amounts and refuses before submission without 
   await expect(page.getByRole('link', { name: 'Inspect simulation evidence' })).toHaveAttribute('href', proof.githubRepo + '/blob/main/' + proof.evidencePath);
   await expect(page.getByRole('link', { name: 'Inspect full receipt' })).toHaveCount(0);
   await expect(page.locator('details#receipt')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Inspect Intent boundary' }).click();
+  await page.getByRole('button', { name: /^Intent / }).click();
   await expect(page.locator('.boundary-copy')).toContainText('0.12 Testnet XLM');
-  await page.getByRole('button', { name: 'Inspect Velo boundary' }).click();
+  await page.getByRole('button', { name: /^Velo / }).click();
   await expect(page.locator('.boundary-copy')).toContainText('Velo had no signed invocation to sponsor or submit');
-  await expect(page.getByRole('button', { name: 'Inspect Velo boundary' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Velo / })).toBeFocused();
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Over-cap refusal' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Inspect Velo boundary' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Velo / })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.boundary-copy')).toContainText('Velo had no signed invocation to sponsor or submit');
   expect(mutations).toEqual([]);
 });
@@ -47,9 +47,9 @@ test('tabs support keyboard navigation and recovery never offers another payment
   await expect(page.getByRole('tab', { name: 'Recovery rule' })).toBeFocused();
   await expect(page.locator('.trace-caption')).toContainText('not executed');
   await expect(page.locator('.decision-description')).toContainText('report stays locked');
-  await page.getByRole('button', { name: 'Inspect Velo boundary' }).click();
+  await page.getByRole('button', { name: /^Velo / }).click();
   await expect(page.locator('.boundary-copy')).toContainText('Look up the saved Velo reservation');
-  await page.getByRole('button', { name: 'Read recovery rule' }).click();
+  await page.getByText('Read recovery rule', { exact: true }).click();
   await expect(page.locator('#recovery-detail')).toContainText('no live status observation');
   await expect(page.locator('details#receipt')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /pay again|retry payment|buy now/i })).toHaveCount(0);
@@ -59,6 +59,37 @@ test('tabs support keyboard navigation and recovery never offers another payment
   await page.goto(base);
   await expect(page.getByRole('tab', { name: 'Authorization', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.record-label')).toContainText('Recorded Testnet');
+});
+
+test('public routes recover from a missing page and preserve evidence history', async ({ page }) => {
+  const missing = await page.goto(base + '/missing-record');
+  expect(missing?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'View the purchase record' }).click();
+  await expect(page.locator('#use-case')).toBeFocused();
+  await page.getByRole('link', { name: 'Contract integration', exact: true }).click();
+  for (const [label, id] of [['Over-cap refusal','refusal'], ['Recovery rule','recovery']] as const) {
+    await page.getByRole('tab', { name: label }).click();
+    await expect(page).toHaveURL(new RegExp('proof=' + id));
+  }
+  await page.goBack();
+  await expect(page.getByRole('tab', { name: 'Over-cap refusal' })).toHaveAttribute('aria-selected', 'true');
+});
+
+test('receipt and recovery details work with JavaScript disabled', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.getByRole('link', { name: 'Inspect full receipt' }).click();
+    await expect(page.locator('details#receipt')).toHaveAttribute('open', '');
+    await page.getByRole('tab', { name: 'Recovery rule' }).click();
+    await expect(page.locator('#proof')).toBeFocused();
+    await page.locator('summary').filter({ hasText: 'Read recovery rule' }).press('Enter');
+    await expect(page.locator('#recovery-detail')).toBeVisible();
+    await page.getByText('Read all transaction steps', { exact: true }).click();
+    await expect(page.locator('.static-steps')).toContainText('Keep the original purchase intent');
+  } finally { await context.close(); }
 });
 
 test('evidence links return the selected record before client scripts load', async ({ page }) => {
@@ -83,7 +114,7 @@ test('evidence links return the selected record before client scripts load', asy
   await page.unroute(scripts);
   await page.goto(base + '/?proof=refusal&boundary=velo#proof');
   await expect(refusal).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Inspect Velo boundary' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Velo / })).toHaveAttribute('aria-pressed', 'true');
   expect(mutations).toEqual([]);
 });
 
@@ -109,23 +140,26 @@ test('receipt opens from its action, maps hashes independently and announces cli
 });
 
 test('public proof fits all requested viewports and reduced motion disables the trace animation', async ({ page }) => {
-  for (const [width, height] of [[1440,1000],[1280,720],[1024,768],[768,1024],[390,844],[320,740]] as const) {
+  for (const [width, height] of [[1920,1080],[1440,1000],[1280,720],[1024,768],[768,1024],[390,844],[360,800],[320,740]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(base);
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.getByRole('link', { name: 'Operator sign-in' })).toHaveAttribute('href', 'https://aegispay-finals-app.onrender.com/login');
+    const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
+    await expect(signIn).toHaveAttribute('href', '/login');
     const purchase = page.locator('.purchase-hero');
-    await expect(purchase.getByRole('heading', { level: 1 })).toHaveText('Gemini bought a dependency report.');
-    await expect(purchase.locator('time')).toHaveText('14 November 2026');
-    const result = purchase.locator('.purchase-summary > p');
-    await expect(result).toContainText('0.03 Testnet XLM');
-    await expect(result).toContainText('Velo’s successful execution to the Noir authorization');
-    await expect(result).toContainText('merchant signed a separate claim');
-    for (const entry of [result, purchase.getByRole('link', { name: 'View the purchase record' }), purchase.getByRole('link', { name: 'Watch Finals video (1:53)' }), page.getByRole('link', { name: 'Operator sign-in' })]) {
+    await expect(purchase.getByRole('heading', { level: 1 })).toHaveText('Give your agent a spending limit.');
+    const receipt = purchase.getByRole('article', { name: 'Recorded QuickSignal purchase receipt' });
+    await expect(receipt.locator('time')).toHaveText('14 Nov 2026');
+    await expect(receipt).toContainText('0.03 XLM');
+    await expect(receipt).toContainText('0.10 XLM');
+    await expect(receipt).toContainText('Verified in escrow');
+    await expect(receipt.getByRole('link', { name: 'Testnet ledger 5,729,440' })).toHaveAttribute('href', /01067cca03fa5de9c03bdc401b999fa4b241c3677721ce98a57f66848ad304a2$/);
+    for (const entry of [purchase.locator('.hero-description'), purchase.getByRole('link', { name: 'View the purchase record' }), purchase.getByRole('link', { name: 'Watch the purchase (1:53)' }), signIn]) {
       await expect(entry).toBeInViewport({ ratio: 1 });
     }
-    if (width === 1280) expect(await page.locator('.instrument').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(height);
+    if (width === 1280) await expect(receipt).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('#use-case').evaluate(el => Boolean(el.compareDocumentPosition(document.getElementById('proof')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     for (const tab of await page.getByRole('tab').all()) expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     for (const name of ['Over-cap refusal', 'Recovery rule', 'Authorization']) {
       await page.getByRole('tab', { name, exact: true }).click();
@@ -176,12 +210,12 @@ test('public home and sign-in open the captioned Finals recording without an acc
   for (const [path, width, height] of [['/', 1280, 720], ['/login', 390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(base + path);
-    await page.getByRole('link', { name: 'Watch Finals video (1:53)' }).press('Enter');
+    await page.getByRole('link', { name: 'Watch the purchase (1:53)' }).press('Enter');
     await expect(page).toHaveURL(base + '/watch');
-    await expect(page).toHaveTitle('AegisPay — Finals video');
+    await expect(page).toHaveTitle('QuickSignal purchase walkthrough · AegisPay');
     await expect(page.locator('#video-context')).toContainText('14 November, Gemini paid 0.03 Testnet XLM');
     await expect(page.locator('#video-context')).toContainText('earlier 7 November');
-    const video = page.getByLabel('AegisPay Finals recording', { exact: true });
+    const video = page.getByLabel('QuickSignal purchase walkthrough', { exact: true });
     await expect(video).toHaveAttribute('controls', '');
     await expect(video).toHaveAttribute('playsinline', '');
     await expect(video).toHaveAttribute('preload', 'metadata');
@@ -206,6 +240,10 @@ test('public home and sign-in open the captioned Finals recording without an acc
     await expect(transcript.getByRole('heading', { level: 2 })).toHaveCount(7);
     await expect(transcript).toContainText('It paid out 0.03 Testnet XLM and brought the pending balance to zero.');
     expect((await transcript.locator('p').allTextContents()).join(' ')).toBe(cues.map(cue => cue.text).join(' '));
+    await transcript.locator('summary').press('Enter');
+    await page.getByRole('link', { name: 'Purchase transcript (0:31)' }).click();
+    await expect(transcript).toHaveAttribute('open', '');
+    await expect(page.locator('#transcript-00-31')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('link', { name: 'Read the purchase record' }).press('Enter');
     await expect(page).toHaveURL(base + '/#use-case');

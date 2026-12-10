@@ -15,8 +15,9 @@ const files = [
   'packages/shared/package.json', 'packages/shared/src/index.ts',
   'apps/web/next.config.ts', 'apps/web/tsconfig.json', 'apps/web/vercel.json',
   'apps/web/src/app/layout.tsx', 'apps/web/src/app/page.tsx', 'apps/web/src/app/console.tsx',
-  'apps/web/src/components/purchase-page.tsx', 'apps/web/src/app/proof/[scenario]/page.tsx',
-  'apps/web/src/app/globals.css', 'apps/web/src/app/watch/page.tsx',
+  'apps/web/src/components/purchase-page.tsx', 'apps/web/src/components/site-chrome.tsx',
+  'apps/web/src/app/not-found.tsx', 'apps/web/src/app/proof/[scenario]/page.tsx',
+  'apps/web/src/app/globals.css', 'apps/web/src/app/proof.css', 'apps/web/src/app/watch/page.tsx',
   'apps/web/src/app/media/aegispay-finals.en.vtt/route.ts', 'apps/web/src/lib/finals-recording.ts',
   'apps/web/src/app/api/health/route.ts', 'apps/web/src/runtime.ts',
   'apps/web/src/components/visual.tsx', 'apps/web/src/lib/public-proof.ts',
@@ -31,6 +32,15 @@ for (const file of files) {
   await mkdir(dirname(target), { recursive: true });
   await copyFile(join(root, file), target);
 }
+// Relative sign-in links stay on the full application. This public-only build
+// forwards the same entry point to the account host without packaging its form.
+const signIn = join(output, 'apps/web/src/app/login/page.tsx');
+await mkdir(dirname(signIn), { recursive: true });
+await writeFile(signIn, [
+  "import { redirect } from 'next/navigation';",
+  "export default function Login() { redirect('https://aegispay-finals-app.onrender.com/login'); }",
+  '',
+].join('\n'));
 await writeFile(join(output, '.vercelignore'), [
   'node_modules', '**/node_modules', '**/.next', '.git', '.env*', '**/.env*', '.vercel',
   'apps/web/public/media/aegispay-finals.mp4', '',

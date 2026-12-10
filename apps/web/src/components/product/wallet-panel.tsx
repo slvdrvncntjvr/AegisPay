@@ -132,7 +132,7 @@ export function WalletPanel({ state, fresh, refresh, onOwnerPolicyObserved }: {
   }
 
   return (
-    <section id={role === 'owner' ? 'policy' : 'claims'} className="pc-section" tabIndex={-1} aria-label={role === 'owner' ? 'Policy' : 'Pending & claim'}>
+    <section id={role === 'owner' ? 'policy' : 'claims'} className="pc-section" tabIndex={-1} aria-label={role === 'owner' ? 'Spending policy' : 'Pending funds'}>
       <SectionTitle
         title={role === 'owner' ? 'Spending policy and escrow' : 'Pending funds and claims'}
         detail={role === 'owner'

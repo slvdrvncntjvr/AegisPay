@@ -1,5 +1,15 @@
 # Verification and operating limits
 
+## Spending-limit and receipt redesign
+
+The redesigned application passed its production build, 35 browser tests, 128 unit tests, 50 offline SDK tests and 156 PostgreSQL 17.11 integration tests. A separate browser run exercised sign-in, role-scoped data, an HttpOnly session cookie and logout with each role against a disposable local database schema. The public-only package forwarded sign-in to the account host, returned 404 for private routes and served the recorded video in byte ranges.
+
+Chromium checks covered widths from 360 to 1920 pixels. Across 18 desktop and phone scans, axe reported zero automated A or AA violations. The same views fit at 200% text size. Keyboard, reduced-motion and no-script tests covered access to the dated purchase and the separate contract evidence. [Browser tests](../tests/e2e/public-proof.spec.ts) · [Console tests](../tests/e2e/authenticated-console.spec.ts)
+
+Across three cold homepage loads per profile, median largest contentful paint was 168 ms on desktop loopback and 944 ms on a phone profile with 4× CPU throttling, 1.6 Mbps down and 150 ms latency. Median cumulative layout shift was 0 and 0.00034 respectively. The longest sampled interaction was 56 ms. Field INP and production-user percentiles were outside this local measurement.
+
+## Recorded Testnet release
+
 The December 10 recording release passed a frozen-lockfile install, type checks, ESLint, a production Next.js build, 128 unit tests, 50 offline SDK boundary tests, 156 PostgreSQL integration tests and 31 browser cases. The integration suite ran on pinned PostgreSQL 17.11 and left zero test schemas. Private browser tests used intercepted transport. The evidence navigation suite also covers keyboard and pointer access to the authorization, refusal and recovery records with client scripts blocked.
 
 The purchase and recording opened at 1280, 390 and 320 pixels wide. The player has 20 selectable English cues and a seven-part transcript. The 113-second MP4 matched its source file byte for byte. Buffered chapter jumps worked. An immediate jump on a cold phone connection stalled for over 45 seconds in one run. Use the downloaded recording for an offline pitch.

@@ -7,7 +7,7 @@ import { ResourceIdentity, resourceDescription, resourceName } from './resource-
 export function MerchantPanel({ offers, claims, fresh, refresh }: { offers: Offer[]; claims: Claim[]; fresh: boolean; refresh: () => Promise<void> }) {
   return (
     <>
-      <section id="offers" className="pc-section" tabIndex={-1} aria-label="Offers">
+      <section id="offers" className="pc-section" tabIndex={-1} aria-label="Report offers">
         <SectionTitle title="Report offers" detail="Change the price or availability for future quotes. An accepted quote keeps its original price." />
         {offers.length ? (
           <div className="pc-merchant-offers">{offers.map(offer => <PriceEditor key={offer.id} offer={offer} fresh={fresh} refresh={refresh} />)}</div>

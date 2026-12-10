@@ -12,17 +12,17 @@ const workspaces = {
     title: 'Owner console',
     summary: 'Manage escrow and spending limits, assign tasks, and review the agent’s paid API calls.',
     sections: [
-      { id: 'policy', label: 'Policy', icon: 'shield' },
-      { id: 'run', label: 'Run', icon: 'intent' },
-      { id: 'audit', label: 'Audit', icon: 'receipt' },
+      { id: 'policy', label: 'Spending policy', icon: 'shield' },
+      { id: 'run', label: 'Tasks', icon: 'intent' },
+      { id: 'audit', label: 'Payment history', icon: 'receipt' },
     ],
   },
   merchant: {
     title: 'Merchant console',
     summary: 'Review pending funds, prepare a payout, and manage prices for future quotes.',
     sections: [
-      { id: 'claims', label: 'Pending & claim', icon: 'send' },
-      { id: 'offers', label: 'Offers', icon: 'intent' },
+      { id: 'claims', label: 'Pending funds', icon: 'send' },
+      { id: 'offers', label: 'Report offers', icon: 'intent' },
       { id: 'claim-audit', label: 'Claim history', icon: 'receipt' },
     ],
   },
@@ -44,6 +44,10 @@ export function ProductConsole() {
   const established = useRef(false);
   const navigation = useRef<HTMLElement>(null);
   const workspace = state && workspaces[state.role];
+  const agent = state?.agent;
+  const savedPolicy = agent?.policyObservedLedger && agent.status === 'active'
+    ? { maxAmountStroops: agent.policyMaxStroops, expiresAt: agent.policyExpiresAt }
+    : undefined;
 
   const refresh = useCallback(async () => {
     if (lock.current || expired.current) return;
@@ -204,7 +208,7 @@ export function ProductConsole() {
               <WalletPanel state={state} fresh={fresh} refresh={refresh} onOwnerPolicyObserved={setOwnerPolicy} />
               {state.role === 'owner' ? (
                 <>
-                  <RunPanel runs={state.runs ?? []} offers={state.offers} fresh={fresh} ready={state.agent?.status === 'active'} policy={ownerPolicy} refresh={refresh} />
+                  <RunPanel runs={state.runs ?? []} offers={state.offers} fresh={fresh} ready={agent?.status === 'active'} policy={ownerPolicy === undefined ? savedPolicy : ownerPolicy} refresh={refresh} />
                   <AuditPanel attempts={state.attempts ?? []} />
                 </>
               ) : <MerchantPanel offers={state.offers} claims={state.claims ?? []} fresh={fresh} refresh={refresh} />}

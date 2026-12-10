@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { PUBLIC_PROOF as proof } from '../lib/public-proof';
 import { Icon } from '../components/visual';
+import './proof.css';
 
 export type ProofPath = 'authorization' | 'refusal' | 'recovery';
 const paths = [ ['authorization', 'Authorization'], ['refusal', 'Over-cap refusal'], ['recovery', 'Recovery rule'] ] as const;
@@ -32,11 +33,13 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
   const path = selectedPath ?? initialPath;
   const [step, setStep] = useState(initialPath === 'refusal' ? 1 : 3);
   const [highlight, setHighlight] = useState(0);
-  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const tabs = useRef<(HTMLAnchorElement | null)[]>([]);
   const denied = path === 'refusal';
   const recovery = path === 'recovery';
   const descriptions = denied ? refusalSteps : recovery ? recoverySteps : steps;
+  const stepStates = denied ? ['Requested', 'Refused', 'Not submitted', 'No transaction']
+    : recovery ? ['Saved intent', 'No new signature', 'Observe identity', 'Access locked']
+    : ['Requested', 'Authorized', 'Sponsored', 'Matched'];
   const inspectedStep = descriptions[step] ?? descriptions[3];
   useEffect(() => {
     function restore() {
@@ -62,17 +65,19 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
     window.addEventListener('hashchange', openLinkedReceipt);
     return () => window.removeEventListener('hashchange', openLinkedReceipt);
   }, [path]);
-  function saveSelection(next: ProofPath, boundary: number) {
+  function saveSelection(next: ProofPath, boundary: number, changePath = false) {
     const url = new URL(window.location.href);
     url.pathname = '/';
     url.searchParams.set('proof', next);
     url.searchParams.set('boundary', (steps[boundary] ?? steps[3]).name.toLowerCase());
-    window.history.replaceState(null, '', url);
+    url.hash = 'proof';
+    if (changePath && next !== path) window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
   }
   function select(next: ProofPath) {
     const boundary = next === 'refusal' ? 1 : 3;
     setPath(next); setStep(boundary); setHighlight(n => n + 1);
-    saveSelection(next, boundary);
+    saveSelection(next, boundary, true);
   }
   function tabKeys(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     let next: number;
@@ -86,10 +91,15 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
   }
   return <section id="proof" className="proof" tabIndex={-1} aria-labelledby="proof-title">
     <div className="proof-heading">
-      <h2 id="proof-title">Noir and Velo contract integration</h2>
+      <div>
+        <p className="record-label">{recovery ? 'Application recovery rule' : <>Recorded Testnet · <time dateTime="2026-11-07">7 Nov 2026</time></>}</p>
+        <h2 id="proof-title">Noir and Velo contract integration</h2>
+        <p className="proof-intro">{recovery ? 'If a payment is unresolved, the owner can inspect its saved identity while report access stays locked.'
+          : denied ? 'An unsigned contract simulation checked a 0.12 XLM request against a 0.10 XLM limit.'
+          : 'On 7 November, Noir authorized a payment and Velo sponsored the same transaction. Inspect each step and the ledger evidence.'}</p>
+      </div>
       <div className="proof-context">
-        <span className="record-label">{recovery ? 'Application recovery rule' : <>Recorded Testnet · <time dateTime="2026-11-07">7 Nov 2026</time></>}</span>
-        <a className="presentation-link" href="#proof" onClick={event => {
+        <a className="presentation-link" href={`#tab-${path}`} onClick={event => {
           event.preventDefault();
           document.getElementById(`tab-${path}`)?.focus({ preventScroll: true });
           document.getElementById('proof')?.scrollIntoView();
@@ -106,7 +116,6 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
               event.preventDefault(); select(id);
             }}>{label}</a>)}
         </div>
-        <span className="inspection-label">Read-only inspection<Icon name="shield" /></span>
       </div>
       <div id="evidence-panel" role="tabpanel" aria-labelledby={`tab-${path}`} className="instrument-body" tabIndex={0}>
         <div className="trace-surface">
@@ -114,9 +123,17 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
           <div className={`flow ${denied ? 'flow-refused' : ''}`} role="group" aria-label="Inspect the authorization boundaries">
             <span className="invocation-bracket">{denied ? 'Authority boundary' : recovery ? 'Saved operation identity' : 'Same signed invocation'}</span>
             <svg key={`${path}-${highlight}`} className={`flow-lines ${highlight ? 'was-selected' : ''}`} viewBox="0 0 600 120" preserveAspectRatio="none" fill="none" aria-hidden="true"><path className="flow-base" d="M65 60H535"/><path className="flow-active" d={denied ? 'M65 60H220' : recovery ? 'M65 60H375' : 'M65 60H535'} pathLength="1"/>{denied ? <path className="flow-stop" d="m210 47 20 26m0-26-20 26"/> : null}</svg>
-            {steps.map((item, index) => <button key={item.name} type="button" className={`flow-step ${step === index ? 'is-inspected' : ''} ${denied && index > 1 ? 'not-crossed' : ''}`} aria-pressed={step === index} onClick={() => { setStep(index); setHighlight(n => n + 1); saveSelection(path, index); }} aria-label={`Inspect ${item.name} boundary`}><span className="node"><Icon name={denied && index === 1 ? 'close' : recovery && index === 3 ? 'pause' : item.icon} /></span><span>{item.name}</span><small>{denied ? ['Requested', 'Refused', 'Not submitted', 'No transaction'][index] : recovery ? ['Saved intent', 'No new signature', 'Observe identity', 'Access locked'][index] : ['Requested', 'Authorized', 'Sponsored', 'Matched'][index]}</small></button>)}
+            {steps.map((item, index) => <button key={item.name} disabled={selectedPath === null} type="button"
+              className={`flow-step ${step === index ? 'is-inspected' : ''}`} aria-pressed={step === index} aria-controls="boundary-detail"
+              onClick={() => { setStep(index); setHighlight(n => n + 1); saveSelection(path, index); }}>
+              <span className="node"><Icon name={denied && index === 1 ? 'close' : recovery && index === 3 ? 'pause' : item.icon} /></span>
+              <span>{item.name}</span><small>{stepStates[index]}</small>
+            </button>)}
           </div>
-          <div className="boundary-copy" aria-live="polite" aria-atomic="true"><h3>{inspectedStep.title}</h3><p>{inspectedStep.description}</p></div>
+          <div className="boundary-copy" id="boundary-detail" aria-live="polite" aria-atomic="true"><h3>{inspectedStep.title}</h3><p>{inspectedStep.description}</p></div>
+          <noscript><details className="static-steps"><summary>Read all transaction steps</summary>
+            {descriptions.map(item => <section key={item.title}><h4>{item.title}</h4><p>{item.description}</p></section>)}
+          </details></noscript>
           <div className="trace-footnote"><span className={`trace-status ${denied ? 'denied' : ''}`}><Icon name={denied ? 'close' : recovery ? 'pause' : 'check'} />{denied ? 'Unsigned simulation · no submission' : recovery ? 'No entitlement while unknown' : 'Envelope + invocation + event matched'}</span></div>
         </div>
         <aside className="decision" aria-label="Evidence decision">
@@ -134,7 +151,9 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
         {path === 'authorization' && <a href={sourceEvidence} target="_blank" rel="noreferrer">Redacted evidence<Icon name="external" /></a>}
       </div>
     </div>
-    {recovery && <div className="recovery-rule" id="receipt"><div><h3>Checking an unresolved payment</h3><p>Operators can look up the original operation in Audit while the budget stays reserved.</p></div><button className="button secondary" type="button" aria-expanded={recoveryOpen} aria-controls="recovery-detail" onClick={() => setRecoveryOpen(!recoveryOpen)}>{recoveryOpen ? 'Hide recovery rule' : 'Read recovery rule'}<Icon name="arrow" /></button><p hidden={!recoveryOpen} id="recovery-detail">Audit reads the saved reservation and transaction hashes. That check never signs or submits another payment. This public view performs no live status observation.</p></div>}
+    {recovery && <div className="recovery-rule" id="receipt"><h3>Checking an unresolved payment</h3><p>The owner can inspect the original operation in payment history while the budget stays reserved.</p>
+      <details><summary>Read recovery rule</summary><p id="recovery-detail">The application checks the saved reservation and transaction hashes without signing or submitting another payment. This public view performs no live status observation.</p></details>
+    </div>}
     {denied && <div className="receipt-strip" id="receipt">
       <div><span>Simulation outcome</span><strong>{proof.refusal.errorName}</strong></div>
       <p>0 signatures. 0 submissions. The 0.12 XLM refusal is simulation evidence only.</p>
@@ -144,7 +163,7 @@ export function ProofConsole({ initialPath }: { initialPath: ProofPath }) {
       <div className="receipt-strip">
         <div><span>Authorization → separate claim</span><strong>{proof.run.claimState}</strong></div>
         <p>0.03 XLM entered merchant-pending escrow. A later, separate claim reduced that pending balance to zero.</p>
-        <a href="#receipt" onClick={() => { const receipt = document.getElementById('receipt'); if (receipt instanceof HTMLDetailsElement) { receipt.open = true; receipt.querySelector('summary')?.focus({ preventScroll: true }); } }}>Inspect full receipt<Icon name="arrow" /></a>
+        <a href="#receipt-contents" onClick={() => { const receipt = document.getElementById('receipt'); if (receipt instanceof HTMLDetailsElement) receipt.open = true; }}>Inspect full receipt<Icon name="arrow" /></a>
       </div>
       <ReceiptDetails />
     </>}
@@ -159,7 +178,7 @@ function Identity({ label, value, href }: { label: string; value: string; href?:
 function ReceiptDetails() {
   return <details className="receipt-details" id="receipt">
     <summary><span>7 November integration receipt<small>Transaction hashes, policy and escrow balances</small></span><span className="details-plus" aria-hidden="true" /></summary>
-    <div className="receipt-content">
+    <div className="receipt-content" id="receipt-contents" tabIndex={-1}>
       <div className="receipt-intro">
         <h3>How the hashes match</h3>
         <p>The inner hash identifies the signed Noir authorization. The outer hash identifies Velo’s fee-bump transaction and the observed event. The merchant claim has its own transaction hash.</p>
